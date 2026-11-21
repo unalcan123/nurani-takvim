@@ -558,7 +558,7 @@ Future<void> showAdhanPicker(BuildContext context, PrayerType prayer) {
     constraints: BoxConstraints(maxWidth: isLandscape ? 460 : 560),
     builder:
         (_) => FractionallySizedBox(
-          heightFactor: isLandscape ? 0.9 : 0.92,
+          heightFactor: isLandscape ? 0.75 : 0.85,
           child: AdhanPickerSheet(prayer: prayer),
         ),
   );
@@ -833,9 +833,11 @@ class _AdhanPickerSheetState extends ConsumerState<AdhanPickerSheet>
             ],
           ];
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+          return Padding(
+            padding: MediaQuery.of(context).viewInsets,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
                 child: Text(
@@ -882,7 +884,8 @@ class _AdhanPickerSheetState extends ConsumerState<AdhanPickerSheet>
                 ),
               ),
             ],
-          );
+           ),
+         );
         },
       ),
     );
