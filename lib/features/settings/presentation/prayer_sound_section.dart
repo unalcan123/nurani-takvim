@@ -548,15 +548,17 @@ class _AlarmDiagnosticsCardState extends ConsumerState<AlarmDiagnosticsCard> {
 /// Bir vaktin ezanını seçtiren alt sayfa. İmsak için yalnızca sabah (fecr)
 /// kayıtları, diğer vakitler için yalnızca normal kayıtlar listelenir.
 Future<void> showAdhanPicker(BuildContext context, PrayerType prayer) {
+  final isLandscape =
+      MediaQuery.of(context).orientation == Orientation.landscape;
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    constraints: const BoxConstraints(maxWidth: 720),
+    constraints: BoxConstraints(maxWidth: isLandscape ? 460 : 560),
     builder:
         (_) => FractionallySizedBox(
-          heightFactor: 0.92,
+          heightFactor: isLandscape ? 0.9 : 0.92,
           child: AdhanPickerSheet(prayer: prayer),
         ),
   );
@@ -843,6 +845,17 @@ class _AdhanPickerSheetState extends ConsumerState<AdhanPickerSheet>
                   ),
                 ),
               ),
+               Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: TextField(
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Ezan veya müezzin ara',
+                    isDense: true,
+                  ),
+                  onChanged: (v) => setState(() => _query = v),
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
                 child: Text(
@@ -861,16 +874,6 @@ class _AdhanPickerSheetState extends ConsumerState<AdhanPickerSheet>
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text('Seçimi $otherNormals vakitlerine de uygula'),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: TextField(
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'Ezan veya müezzin ara',
-                  ),
-                  onChanged: (v) => setState(() => _query = v),
-                ),
-              ),
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.only(bottom: 24),
