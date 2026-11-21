@@ -481,6 +481,7 @@ class PrayerTimeStrip extends ConsumerWidget {
     final brightness = Theme.of(context).brightness;
     final ink = dashboardInk(brightness);
     final phoneFloor = isPhoneContext(context);
+    final settings = ref.watch(alertSettingsProvider);
     final active = today == null ? null : currentPrayerName(today!, now);
     final entries = today == null
         ? [for (final name in ['İmsak', 'Güneş', 'Öğle', 'İkindi', 'Akşam', 'Yatsı']) (name, '--:--')]
@@ -496,37 +497,60 @@ class PrayerTimeStrip extends ConsumerWidget {
           ? (cellWidth / 4.6).clamp(18.0, 52.0)
           : (c.maxWidth / 30).clamp(phoneFloor ? 18.0 : 17.0, 46.0);
 
-      Widget cell(int i) => Semantics(selected: entries[i].$1 == active, button: entries[i].$1 != 'Güneş',
-        child: GestureDetector(
-          onTap: entries[i].$1 == 'Güneş'
-              ? null
-              : () => _showPrayerAdhanSheet(context, ref, entries[i].$1),
-          child: Container(
-            key: ValueKey('prayer-cell-${entries[i].$1}'),
-            decoration: BoxDecoration(
-              color: entries[i].$1 == active
-                  ? dashboardActiveCell(brightness)
-                  : dashboardSurfaceWhite(brightness),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: entries[i].$1 == active ? dashboardAccentGold
-                  : dashboardBorder(brightness), width: entries[i].$1 == active ? 3 : 1),
+      Widget cell(int i) {
+        final alarmOn = entries[i].$1 != 'Güneş' &&
+            settings.isPrayerEnabled(entries[i].$1);
+        return Semantics(selected: entries[i].$1 == active, button: entries[i].$1 != 'Güneş',
+          child: GestureDetector(
+            onTap: entries[i].$1 == 'Güneş'
+                ? null
+                : () => _showPrayerAdhanSheet(context, ref, entries[i].$1),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  key: ValueKey('prayer-cell-${entries[i].$1}'),
+                  decoration: BoxDecoration(
+                    color: entries[i].$1 == active
+                        ? dashboardActiveCell(brightness)
+                        : dashboardSurfaceWhite(brightness),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: entries[i].$1 == active ? dashboardAccentGold
+                        : dashboardBorder(brightness), width: entries[i].$1 == active ? 3 : 1),
+                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 5,
+                      vertical: (compact ? 6 : 8) * (dense ? 0.65 : 1.0)),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Flexible(child: FittedBox(fit: BoxFit.scaleDown,
+                      child: Text(entries[i].$1, style: TextStyle(color: ink,
+                          fontSize: nameSize, fontWeight: entries[i].$1 == active
+                              ? FontWeight.w800 : FontWeight.w500)))),
+                    SizedBox(height: (compact ? 3 : 5) * (dense ? 0.65 : 1.0)),
+                    Flexible(child: FittedBox(fit: BoxFit.scaleDown,
+                      child: Text(entries[i].$2, style: TextStyle(color: ink,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          fontSize: timeSize, height: 1.15, fontWeight: FontWeight.w800)))),
+                  ]),
+                ),
+                if (alarmOn)
+                  Positioned(
+                    top: 2,
+                    right: 2,
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF2E7D32),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.check_rounded,
+                          size: 11, color: Colors.white),
+                    ),
+                  ),
+              ],
             ),
-            padding: EdgeInsets.symmetric(horizontal: 5,
-                vertical: (compact ? 6 : 8) * (dense ? 0.65 : 1.0)),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Flexible(child: FittedBox(fit: BoxFit.scaleDown,
-                child: Text(entries[i].$1, style: TextStyle(color: ink,
-                    fontSize: nameSize, fontWeight: entries[i].$1 == active
-                        ? FontWeight.w800 : FontWeight.w500)))),
-              SizedBox(height: (compact ? 3 : 5) * (dense ? 0.65 : 1.0)),
-              Flexible(child: FittedBox(fit: BoxFit.scaleDown,
-                child: Text(entries[i].$2, style: TextStyle(color: ink,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    fontSize: timeSize, height: 1.15, fontWeight: FontWeight.w800)))),
-            ]),
           ),
-        ),
-      );
+        );
+      }
 
       if (!compact) {
         return Row(key: const ValueKey('home-prayer-strip'), children: [
