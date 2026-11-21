@@ -14,6 +14,7 @@ import '../../../core/slide_photo.dart';
 import '../../../theme.dart';
 import '../../settings/data/image_categories.dart';
 import '../../settings/presentation/alert_settings_controller.dart';
+import '../../settings/presentation/slide_settings_page.dart';
 
 // ─────────────────────────────────────────────────────────
 // ✅ HAKİKAT DAMLALARI – VERİ MODELİ
@@ -59,6 +60,9 @@ class SlaytWidget extends ConsumerStatefulWidget {
   /// Tam ekran butonu gösterilsin mi?
   final bool showFullscreenButton;
 
+  /// Resme tıklanınca slayt ayarları açılsın mı?
+  final bool enableSettingsTap;
+
   const SlaytWidget({
     super.key,
     this.userImages,
@@ -68,6 +72,7 @@ class SlaytWidget extends ConsumerStatefulWidget {
     this.onPageChanged,
     this.hideOnPortrait = false,
     this.showFullscreenButton = true,
+    this.enableSettingsTap = true,
   });
 
   @override
@@ -416,6 +421,121 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
     );
   }
 
+  void _showSlideSettingsSheet(BuildContext context, WidgetRef ref) {
+    final settings = ref.read(alertSettingsProvider);
+    final controller = ref.read(alertSettingsProvider.notifier);
+    final fullCategoryMap = <String, String>{
+      for (final c in imageCategories) c.id: c.label,
+      hakikatCategoryId: 'Hakikat Damlaları',
+      karisikCategoryId: 'Karışık (Foto + Hakikat)',
+      userPhotosCategoryId: 'Benim Fotoğraflarım',
+      ...settings.userCategories,
+    };
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 720),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final current = ref.watch(alertSettingsProvider);
+            return SafeArea(
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Slayt Ayarları',
+                        style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text('Kategori', style: Theme.of(ctx).textTheme.titleSmall),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: fullCategoryMap.entries.map((e) {
+                          final selected =
+                              normalizeImageCategory(current.slideCategory) == e.key;
+                          return ChoiceChip(
+                            label: Text(e.value),
+                            selected: selected,
+                            onSelected: (_) async {
+                              await controller.setSlideCategory(e.key);
+                              setSheetState(() {});
+                            },
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 16),
+                      Text('Değişim süresi', style: Theme.of(ctx).textTheme.titleSmall),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [5, 10, 15, 20, 30, 45, 60].map((s) {
+                          return ChoiceChip(
+                            label: Text('$s sn'),
+                            selected: current.slideDuration == s,
+                            onSelected: (_) async {
+                              await controller.setSlideDuration(s);
+                              setSheetState(() {});
+                            },
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: () {
+                                Navigator.of(sheetContext).pop();
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const FullScreenSlaytPage(),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.fullscreen),
+                              label: const Text('Tam ekran'),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                Navigator.of(sheetContext).pop();
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const SlideSettingsPage(),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.settings),
+                              label: const Text('Tüm ayarlar'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // ✅ Portrait'te slaytı gizle (geri sayım tek başına kalsın)
@@ -526,7 +646,15 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Positioned.fill(child: content),
+              Positioned.fill(
+                child: widget.enableSettingsTap
+                    ? GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onTap: () => _showSlideSettingsSheet(context, ref),
+                        child: content,
+                      )
+                    : content,
+              ),
               // ✅ Tam ekran butonu
               if (widget.showFullscreenButton && totalItems > 0 && !isLoading)
                 Positioned(
@@ -698,6 +826,7 @@ class _FullScreenSlaytPageState extends ConsumerState<FullScreenSlaytPage> {
               child: SlaytWidget(
                 height: screenSize.height,
                 showFullscreenButton: false,
+                enableSettingsTap: false,
               ),
             ),
 

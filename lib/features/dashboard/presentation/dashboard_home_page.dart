@@ -6,7 +6,11 @@ import '../../../core/responsive.dart';
 import '../../../theme.dart';
 import '../../locations/data/models.dart';
 import '../../media/player/compact_play_controls.dart';
+import '../../../core/audio_manager.dart';
+import '../../settings/data/adhan_settings.dart';
 import '../../settings/data/prefs_repository.dart';
+import '../../settings/presentation/alert_settings_controller.dart';
+import '../../settings/presentation/prayer_sound_section.dart' show PlayToggleButton, showAdhanPicker, prayerAdhanTitleProvider;
 import '../../times/presentation/slayt_widget.dart';
 import '../../times/presentation/time_utils.dart';
 import '../../times/presentation/times_page.dart' show timesProvider;
@@ -456,7 +460,7 @@ class StableCountdownDigits extends StatelessWidget {
   }
 }
 
-class PrayerTimeStrip extends StatelessWidget {
+class PrayerTimeStrip extends ConsumerWidget {
   const PrayerTimeStrip({super.key, required this.today, required this.now,
       this.compact = false, this.dense = false});
   final Vakit? today;
@@ -473,7 +477,7 @@ class PrayerTimeStrip extends StatelessWidget {
   final bool dense;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final brightness = Theme.of(context).brightness;
     final ink = dashboardInk(brightness);
     final phoneFloor = isPhoneContext(context);
@@ -492,30 +496,35 @@ class PrayerTimeStrip extends StatelessWidget {
           ? (cellWidth / 4.6).clamp(18.0, 52.0)
           : (c.maxWidth / 30).clamp(phoneFloor ? 18.0 : 17.0, 46.0);
 
-      Widget cell(int i) => Semantics(selected: entries[i].$1 == active,
-        child: Container(
-          key: ValueKey('prayer-cell-${entries[i].$1}'),
-          decoration: BoxDecoration(
-            color: entries[i].$1 == active
-                ? dashboardActiveCell(brightness)
-                : dashboardSurfaceWhite(brightness),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: entries[i].$1 == active ? dashboardAccentGold
-                : dashboardBorder(brightness), width: entries[i].$1 == active ? 3 : 1),
+      Widget cell(int i) => Semantics(selected: entries[i].$1 == active, button: entries[i].$1 != 'Güneş',
+        child: GestureDetector(
+          onTap: entries[i].$1 == 'Güneş'
+              ? null
+              : () => _showPrayerAdhanSheet(context, ref, entries[i].$1),
+          child: Container(
+            key: ValueKey('prayer-cell-${entries[i].$1}'),
+            decoration: BoxDecoration(
+              color: entries[i].$1 == active
+                  ? dashboardActiveCell(brightness)
+                  : dashboardSurfaceWhite(brightness),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: entries[i].$1 == active ? dashboardAccentGold
+                  : dashboardBorder(brightness), width: entries[i].$1 == active ? 3 : 1),
+            ),
+            padding: EdgeInsets.symmetric(horizontal: 5,
+                vertical: (compact ? 6 : 8) * (dense ? 0.65 : 1.0)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown,
+                child: Text(entries[i].$1, style: TextStyle(color: ink,
+                    fontSize: nameSize, fontWeight: entries[i].$1 == active
+                        ? FontWeight.w800 : FontWeight.w500)))),
+              SizedBox(height: (compact ? 3 : 5) * (dense ? 0.65 : 1.0)),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown,
+                child: Text(entries[i].$2, style: TextStyle(color: ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    fontSize: timeSize, height: 1.15, fontWeight: FontWeight.w800)))),
+            ]),
           ),
-          padding: EdgeInsets.symmetric(horizontal: 5,
-              vertical: (compact ? 6 : 8) * (dense ? 0.65 : 1.0)),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Flexible(child: FittedBox(fit: BoxFit.scaleDown,
-              child: Text(entries[i].$1, style: TextStyle(color: ink,
-                  fontSize: nameSize, fontWeight: entries[i].$1 == active
-                      ? FontWeight.w800 : FontWeight.w500)))),
-            SizedBox(height: (compact ? 3 : 5) * (dense ? 0.65 : 1.0)),
-            Flexible(child: FittedBox(fit: BoxFit.scaleDown,
-              child: Text(entries[i].$2, style: TextStyle(color: ink,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  fontSize: timeSize, height: 1.15, fontWeight: FontWeight.w800)))),
-          ]),
         ),
       );
 
@@ -721,4 +730,93 @@ class _LocationPrompt extends ConsumerWidget {
       ),
     );
   }
+}
+
+void _showPrayerAdhanSheet(
+  BuildContext context,
+  WidgetRef ref,
+  String prayerName,
+) {
+  final prayerType = PrayerType.fromPrayerName(prayerName);
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 720),
+    builder: (sheetContext) {
+      return Consumer(
+        builder: (ctx, ref, _) {
+          final settings = ref.watch(alertSettingsProvider);
+          final controller = ref.read(alertSettingsProvider.notifier);
+          final audio = ref.read(audioManagerProvider);
+          final enabled = settings.isPrayerEnabled(prayerName);
+          final isDefault = !settings.adhanSettings.perPrayer.containsKey(prayerType);
+          final title = ref.watch(prayerAdhanTitleProvider(prayerType)).valueOrNull ?? '…';
+          final playing =
+              ref.watch(audioManagerProvider).previewKey.value == 'prayer:${prayerType.name}';
+          return SafeArea(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                  Text(
+                    prayerName,
+                    style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  SwitchListTile(
+                    title: const Text('Ezan okunsun'),
+                    value: enabled,
+                    onChanged: (v) => controller.togglePrayerAlarm(prayerName, v),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.graphic_eq),
+                    title: Text(title),
+                    subtitle: Text(isDefault ? 'varsayılan' : ''),
+                    trailing: const Icon(Icons.arrow_drop_down),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      showAdhanPicker(context, prayerType);
+                    },
+                  ),
+                  Row(
+                    children: [
+                      PlayToggleButton(
+                        playing: playing,
+                        onPlay: () async {
+                          try {
+                            await audio.playPreview(
+                              sheetContext,
+                              'prayer:${prayerType.name}',
+                              resolveSelectedAdhan(
+                                prayer: prayerType,
+                                settings: ref.read(alertSettingsProvider).adhanSettings,
+                                customAudioStore: ref.read(customAudioStoreProvider),
+                              ),
+                            );
+                          } catch (_) {}
+                        },
+                        onStop: () => audio.stopPreview(sheetContext),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(playing ? 'Durdur' : 'Dinle'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        },
+      );
+    },
+  ).then((_) {
+    try {
+      ref.read(audioManagerProvider).stopPreview();
+    } catch (_) {}
+  });
 }
