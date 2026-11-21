@@ -738,10 +738,17 @@ void _showPrayerAdhanSheet(
   String prayerName,
 ) {
   final prayerType = PrayerType.fromPrayerName(prayerName);
+  final isLandscape =
+      MediaQuery.of(context).orientation == Orientation.landscape;
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    constraints: const BoxConstraints(maxWidth: 720),
+    isScrollControlled: true,
+    useSafeArea: true,
+    constraints: BoxConstraints(maxWidth: isLandscape ? 400 : 520),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
     builder: (sheetContext) {
       return Consumer(
         builder: (ctx, ref, _) {
@@ -751,16 +758,17 @@ void _showPrayerAdhanSheet(
           final enabled = settings.isPrayerEnabled(prayerName);
           final isDefault = !settings.adhanSettings.perPrayer.containsKey(prayerType);
           final title = ref.watch(prayerAdhanTitleProvider(prayerType)).valueOrNull ?? '…';
-          final playing =
-              ref.watch(audioManagerProvider).previewKey.value == 'prayer:${prayerType.name}';
           return SafeArea(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+            child: ValueListenableBuilder<String?>(
+              valueListenable: audio.previewKey,
+              builder: (_, previewKeyValue, __) {
+                final playing = previewKeyValue == 'prayer:${prayerType.name}';
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                   Text(
                     prayerName,
                     style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
@@ -808,9 +816,10 @@ void _showPrayerAdhanSheet(
                   ),
                 ],
               ),
-            ),
-          ),
-        );
+            );
+          },
+        ),
+      );
         },
       );
     },

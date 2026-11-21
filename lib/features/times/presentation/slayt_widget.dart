@@ -422,6 +422,8 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
   }
 
   void _showSlideSettingsSheet(BuildContext context, WidgetRef ref) {
+    final isLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
     final settings = ref.read(alertSettingsProvider);
     final controller = ref.read(alertSettingsProvider.notifier);
     final fullCategoryMap = <String, String>{
@@ -436,7 +438,10 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 720),
+      constraints: BoxConstraints(maxWidth: isLandscape ? 440 : 560),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
