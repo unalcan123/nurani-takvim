@@ -550,17 +550,27 @@ class _AlarmDiagnosticsCardState extends ConsumerState<AlarmDiagnosticsCard> {
 Future<void> showAdhanPicker(BuildContext context, PrayerType prayer) {
   final isLandscape =
       MediaQuery.of(context).orientation == Orientation.landscape;
-  return showModalBottomSheet<void>(
+  return showDialog<void>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    constraints: BoxConstraints(maxWidth: isLandscape ? 460 : 560),
-    builder:
-        (_) => FractionallySizedBox(
-          heightFactor: isLandscape ? 0.75 : 0.85,
-          child: AdhanPickerSheet(prayer: prayer),
+    barrierDismissible: true,
+    builder: (ctx) {
+      final size = MediaQuery.of(ctx).size;
+      final viewInsets = MediaQuery.of(ctx).viewInsets;
+      return Padding(
+        padding: viewInsets,
+        child: Dialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: isLandscape ? 460 : 520,
+              maxHeight: size.height * (isLandscape ? 0.78 : 0.82),
+            ),
+            child: AdhanPickerSheet(prayer: prayer),
+          ),
         ),
+      );
+    },
   );
 }
 
@@ -838,6 +848,13 @@ class _AdhanPickerSheetState extends ConsumerState<AdhanPickerSheet>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
                 child: Text(
