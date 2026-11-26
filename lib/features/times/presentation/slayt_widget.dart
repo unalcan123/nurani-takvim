@@ -63,6 +63,9 @@ class SlaytWidget extends ConsumerStatefulWidget {
   /// Resme tıklanınca slayt ayarları açılsın mı?
   final bool enableSettingsTap;
 
+  /// Fotoğraflar alanı tamamen kaplasın (kenarlar kırpılabilir, boşluk kalmaz).
+  final bool coverPhotos;
+
   const SlaytWidget({
     super.key,
     this.userImages,
@@ -73,6 +76,7 @@ class SlaytWidget extends ConsumerStatefulWidget {
     this.hideOnPortrait = false,
     this.showFullscreenButton = true,
     this.enableSettingsTap = true,
+    this.coverPhotos = false,
   });
 
   @override
@@ -416,6 +420,7 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
           image: _getImageProvider(imageRef.ref),
           mode: imageRef.mode,
           backgroundColor: widget.backgroundColor,
+          cover: widget.coverPhotos,
         ),
       ),
     );

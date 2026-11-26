@@ -80,28 +80,36 @@ class DashboardHomePage extends ConsumerWidget {
             key: const ValueKey('home-slideshow'),
             height: 0,
             showFullscreenButton: false,
+            coverPhotos: true,
             backgroundColor: brightness == Brightness.dark
                 ? dashboardSidebarDark
                 : const Color(0xFFE3E1DA),
           ),
         );
         if (landscape) {
+          // Two rows sharing the same 3:1 column split, so the countdown card
+          // ends level with the slideshow and the menu sits beside the strip
+          // at the strip's full height.
           return Padding(
             padding: EdgeInsets.all(gap),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Expanded(flex: 3, child: Column(children: [
-                Expanded(child: slide),
-                SizedBox(height: gap),
-                SizedBox(height: stripHeight, child: strip),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(flex: 3, child: slide),
+                SizedBox(width: gap),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(flex: 34, child: city),
+                  SizedBox(height: gap),
+                  Expanded(flex: 66, child: countdown),
+                ])),
               ])),
-              SizedBox(width: gap),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(flex: 34, child: city),
-                SizedBox(height: gap),
-                Expanded(flex: 66, child: countdown),
-                SizedBox(height: gap),
-                menuButton,
-              ])),
+              SizedBox(height: gap),
+              SizedBox(height: stripHeight, child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(flex: 3, child: strip),
+                  SizedBox(width: gap),
+                  Expanded(child: _HomeMenuButton(compact: phoneLandscape,
+                      height: stripHeight, scale: phoneLandscape ? 1 : 1.35)),
+                ])),
             ]),
           );
         }
@@ -506,7 +514,7 @@ class PrayerTimeStrip extends ConsumerWidget {
                 ? null
                 : () => _showPrayerAdhanSheet(context, ref, entries[i].$1),
             child: Stack(
-              clipBehavior: Clip.none,
+              fit: StackFit.expand,
               children: [
                 Container(
                   key: ValueKey('prayer-cell-${entries[i].$1}'),
@@ -534,8 +542,8 @@ class PrayerTimeStrip extends ConsumerWidget {
                 ),
                 if (alarmOn)
                   Positioned(
-                    top: 2,
-                    right: 2,
+                    top: 6,
+                    right: 6,
                     child: Container(
                       padding: const EdgeInsets.all(2),
                       decoration: const BoxDecoration(
@@ -667,10 +675,13 @@ class _PortraitHeader extends ConsumerWidget {
 }
 
 class _HomeMenuButton extends StatelessWidget {
-  const _HomeMenuButton({this.compact = false, this.scale = 1});
+  const _HomeMenuButton({this.compact = false, this.scale = 1, this.height});
 
   /// Grows the bar on wide phone-shaped viewports (see the home layout).
   final double scale;
+
+  /// Overrides the default 54 * [scale] bar height.
+  final double? height;
 
   /// A landscape phone's info column is too narrow to fit the play
   /// controls (when a track is loaded) next to a full "Menü" label without
@@ -707,11 +718,11 @@ class _HomeMenuButton extends StatelessWidget {
             label: const Text('Menü'),
           );
     return SizedBox(
-      height: 54 * scale,
+      height: height ?? 54 * scale,
       child: Row(children: [
         CompactPlayControls(compact: compact),
         const SizedBox(width: 8),
-        if (compact) button else Expanded(child: button),
+        Expanded(child: SizedBox(height: double.infinity, child: button)),
       ]),
     );
   }
@@ -762,89 +773,107 @@ void _showPrayerAdhanSheet(
   String prayerName,
 ) {
   final prayerType = PrayerType.fromPrayerName(prayerName);
-  final isLandscape =
-      MediaQuery.of(context).orientation == Orientation.landscape;
-  showModalBottomSheet<void>(
+  // A centered, compact dialog: a bottom sheet is cut off on a landscape
+  // phone, whose screen height is too short for its content.
+  showDialog<void>(
     context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    constraints: BoxConstraints(maxWidth: isLandscape ? 400 : 520),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    barrierDismissible: true,
     builder: (sheetContext) {
-      return Consumer(
-        builder: (ctx, ref, _) {
-          final settings = ref.watch(alertSettingsProvider);
-          final controller = ref.read(alertSettingsProvider.notifier);
-          final audio = ref.read(audioManagerProvider);
-          final enabled = settings.isPrayerEnabled(prayerName);
-          final isDefault = !settings.adhanSettings.perPrayer.containsKey(prayerType);
-          final title = ref.watch(prayerAdhanTitleProvider(prayerType)).valueOrNull ?? '…';
-          return SafeArea(
-            child: ValueListenableBuilder<String?>(
-              valueListenable: audio.previewKey,
-              builder: (_, previewKeyValue, __) {
-                final playing = previewKeyValue == 'prayer:${prayerType.name}';
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                  Text(
-                    prayerName,
-                    style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    title: const Text('Ezan okunsun'),
-                    value: enabled,
-                    onChanged: (v) => controller.togglePrayerAlarm(prayerName, v),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.graphic_eq),
-                    title: Text(title),
-                    subtitle: Text(isDefault ? 'varsayılan' : ''),
-                    trailing: const Icon(Icons.arrow_drop_down),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      showAdhanPicker(context, prayerType);
-                    },
-                  ),
-                  Row(
-                    children: [
-                      PlayToggleButton(
-                        playing: playing,
-                        onPlay: () async {
-                          try {
-                            await audio.playPreview(
-                              sheetContext,
-                              'prayer:${prayerType.name}',
-                              resolveSelectedAdhan(
-                                prayer: prayerType,
-                                settings: ref.read(alertSettingsProvider).adhanSettings,
-                                customAudioStore: ref.read(customAudioStoreProvider),
+      final size = MediaQuery.sizeOf(sheetContext);
+      final short = size.height < 500;
+      return Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 420, maxHeight: size.height * .9),
+          child: Consumer(
+            builder: (ctx, ref, _) {
+              final settings = ref.watch(alertSettingsProvider);
+              final controller = ref.read(alertSettingsProvider.notifier);
+              final audio = ref.read(audioManagerProvider);
+              final enabled = settings.isPrayerEnabled(prayerName);
+              final isDefault = !settings.adhanSettings.perPrayer.containsKey(prayerType);
+              final title = ref.watch(prayerAdhanTitleProvider(prayerType)).valueOrNull ?? '…';
+              return ValueListenableBuilder<String?>(
+                valueListenable: audio.previewKey,
+                builder: (_, previewKeyValue, __) {
+                  final playing = previewKeyValue == 'prayer:${prayerType.name}';
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(20, short ? 8 : 14, 8, short ? 10 : 18),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(children: [
+                          Expanded(child: Text(prayerName,
+                              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w700))),
+                          IconButton(
+                            tooltip: 'Kapat',
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () => Navigator.of(sheetContext).pop(),
+                          ),
+                        ]),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SwitchListTile(
+                                dense: short,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                                title: const Text('Ezan okunsun'),
+                                value: enabled,
+                                onChanged: (v) => controller.togglePrayerAlarm(prayerName, v),
                               ),
-                            );
-                          } catch (_) {}
-                        },
-                        onStop: () => audio.stopPreview(sheetContext),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(playing ? 'Durdur' : 'Dinle'),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
+                              ListTile(
+                                dense: short,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                                leading: const Icon(Icons.graphic_eq),
+                                title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                subtitle: isDefault ? const Text('varsayılan') : null,
+                                trailing: const Icon(Icons.arrow_drop_down),
+                                onTap: () {
+                                  Navigator.of(sheetContext).pop();
+                                  showAdhanPicker(context, prayerType);
+                                },
+                              ),
+                              SizedBox(height: short ? 4 : 8),
+                              Row(
+                                children: [
+                                  PlayToggleButton(
+                                    playing: playing,
+                                    onPlay: () async {
+                                      try {
+                                        await audio.playPreview(
+                                          sheetContext,
+                                          'prayer:${prayerType.name}',
+                                          resolveSelectedAdhan(
+                                            prayer: prayerType,
+                                            settings: ref.read(alertSettingsProvider).adhanSettings,
+                                            customAudioStore: ref.read(customAudioStoreProvider),
+                                          ),
+                                        );
+                                      } catch (_) {}
+                                    },
+                                    onStop: () => audio.stopPreview(sheetContext),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(playing ? 'Durdur' : 'Dinle'),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
-      );
-        },
       );
     },
   ).then((_) {

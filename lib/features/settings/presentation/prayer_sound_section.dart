@@ -554,20 +554,21 @@ Future<void> showAdhanPicker(BuildContext context, PrayerType prayer) {
     context: context,
     barrierDismissible: true,
     builder: (ctx) {
-      final size = MediaQuery.of(ctx).size;
-      final viewInsets = MediaQuery.of(ctx).viewInsets;
-      return Padding(
-        padding: viewInsets,
-        child: Dialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: isLandscape ? 460 : 520,
-              maxHeight: size.height * (isLandscape ? 0.78 : 0.82),
-            ),
-            child: AdhanPickerSheet(prayer: prayer),
+      final size = MediaQuery.sizeOf(ctx);
+      // Dialog already moves itself above the keyboard; only size it to
+      // the space that is left.
+      final keyboard = MediaQuery.viewInsetsOf(ctx).bottom;
+      final available = size.height - keyboard;
+      final typing = keyboard > 0;
+      return Dialog(
+        insetPadding: EdgeInsets.symmetric(horizontal: 16, vertical: typing ? 8 : 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: isLandscape ? 460 : 520,
+            maxHeight: typing ? available - 16 : available * (isLandscape ? 0.78 : 0.82),
           ),
+          child: AdhanPickerSheet(prayer: prayer, compact: typing),
         ),
       );
     },
@@ -575,8 +576,11 @@ Future<void> showAdhanPicker(BuildContext context, PrayerType prayer) {
 }
 
 class AdhanPickerSheet extends ConsumerStatefulWidget {
-  const AdhanPickerSheet({super.key, required this.prayer});
+  const AdhanPickerSheet({super.key, required this.prayer, this.compact = false});
   final PrayerType prayer;
+
+  /// The keyboard is open: show only the search field and the results.
+  final bool compact;
 
   @override
   ConsumerState<AdhanPickerSheet> createState() => _AdhanPickerSheetState();
@@ -755,6 +759,7 @@ class _AdhanPickerSheetState extends ConsumerState<AdhanPickerSheet>
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
       body: FutureBuilder<EzanLibraryManifest>(
         future: _future,
         builder: (context, snapshot) {
@@ -843,66 +848,80 @@ class _AdhanPickerSheetState extends ConsumerState<AdhanPickerSheet>
             ],
           ];
 
-          return Padding(
-            padding: MediaQuery.of(context).viewInsets,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
+          final compact = widget.compact;
+          final search = TextField(
+            key: const ValueKey('adhan-search'),
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Ezan veya müezzin ara',
+              isDense: true,
+            ),
+            onChanged: (v) => setState(() => _query = v),
+          );
+          final close = IconButton(
+            tooltip: 'Kapat',
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(context).pop(),
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!compact)
+                Padding(
+                  key: const ValueKey('picker-title'),
+                  padding: const EdgeInsets.fromLTRB(24, 8, 8, 0),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text(
+                        '$label ezanı',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    close,
+                  ]),
                 ),
+              // Keyed and always the same shape, so the field keeps its
+              // focus (and the keyboard stays open) when the title hides.
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
-                child: Text(
-                  '$label ezanı',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+                key: const ValueKey('picker-search'),
+                padding: EdgeInsets.fromLTRB(16, compact ? 8 : 4, compact ? 4 : 16, compact ? 4 : 8),
+                child: Row(children: [
+                  Expanded(child: search),
+                  if (compact) close,
+                ]),
+              ),
+              if (!compact) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: Text(
+                    prayer.isFajr
+                        ? 'Bu listede yalnızca sabah (fecr) ezanları var. '
+                            'Sabah ezanı başka vakitte okunmaz.'
+                        : 'Sabah (fecr) ezanları bu listede yok, çünkü onlar '
+                            'yalnızca sabah okunur.',
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                   ),
                 ),
-              ),
-               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: TextField(
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'Ezan veya müezzin ara',
-                    isDense: true,
+                if (!prayer.isFajr)
+                  CheckboxListTile(
+                    value: _applyToAll,
+                    onChanged: (v) => setState(() => _applyToAll = v ?? false),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text('Seçimi $otherNormals vakitlerine de uygula'),
                   ),
-                  onChanged: (v) => setState(() => _query = v),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                child: Text(
-                  prayer.isFajr
-                      ? 'Bu listede yalnızca sabah (fecr) ezanları var. '
-                          'Sabah ezanı başka vakitte okunmaz.'
-                      : 'Sabah (fecr) ezanları bu listede yok, çünkü onlar '
-                          'yalnızca sabah okunur.',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                ),
-              ),
-              if (!prayer.isFajr)
-                CheckboxListTile(
-                  value: _applyToAll,
-                  onChanged: (v) => setState(() => _applyToAll = v ?? false),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: Text('Seçimi $otherNormals vakitlerine de uygula'),
-                ),
+              ],
               Expanded(
+                key: const ValueKey('picker-list'),
                 child: ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 24),
+                  padding: EdgeInsets.only(bottom: compact ? 8 : 24),
                   itemCount: children.length,
                   itemBuilder: (_, i) => children[i],
                 ),
               ),
             ],
-           ),
-         );
+          );
         },
       ),
     );
