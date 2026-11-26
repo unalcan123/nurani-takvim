@@ -46,7 +46,8 @@ class MainActivity : FlutterActivity() {
                     stopService(Intent(this, AdhanPlaybackService::class.java))
                     result.success(null)
                 }
-                "canUseFullScreenIntent" -> result.success(canUseFullScreenIntent())
+                "moveToBack" -> result.success(moveTaskToBack(true))
+                "canUseFullScreenIntent" ->result.success(canUseFullScreenIntent())
                 "openFullScreenIntentSettings" -> {
                     openFullScreenIntentSettings()
                     result.success(null)

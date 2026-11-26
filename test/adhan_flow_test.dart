@@ -123,6 +123,12 @@ class TestNotifications extends Fake implements NotificationService {
   Future<void> setAdhanPlaybackActive(bool active) async {
     foreground = active;
   }
+
+  int movedToBack = 0;
+  @override
+  Future<void> moveAppToBack() async {
+    movedToBack++;
+  }
 }
 
 Future<
@@ -645,8 +651,35 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(AlarmPage), findsNothing);
         expect(env.player.played.length, 1);
+        // Started inside the app: the app stays open afterwards.
+        expect(env.notifications.movedToBack, 0);
         await tester.pumpWidget(const SizedBox());
       },
     );
   }
+
+  testWidgets('adhan opened from a notification returns to the previous app when done', (
+    tester,
+  ) async {
+    final env = await setup();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: env.container,
+        child: MaterialApp(
+          navigatorKey: rootNavigatorKey,
+          home: const Scaffold(body: Text('Home')),
+        ),
+      ),
+    );
+    env.container.read(prayerAlarmCoordinatorProvider);
+    env.notifications.events.add('Öğle|${DateTime.now().toIso8601String()}');
+    await tester.pumpAndSettle();
+    expect(find.byType(AlarmPage), findsOneWidget);
+    expect(env.notifications.movedToBack, 0);
+    env.player.states.add(ProcessingState.completed);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlarmPage), findsNothing);
+    expect(env.notifications.movedToBack, 1);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

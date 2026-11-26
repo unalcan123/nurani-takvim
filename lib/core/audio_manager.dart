@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import '../features/settings/data/adhan_settings.dart';
 import '../features/settings/data/prayer_sound_playback.dart';
 import '../features/settings/presentation/alert_settings_controller.dart';
+import 'audio_focus.dart';
 import 'bg_music_service.dart';
 import 'notification_service.dart';
 
@@ -136,6 +137,7 @@ class AudioManager with WidgetsBindingObserver {
     previewKey.value = null;
     await player.stop();
     if (!_adhan && generation == _generation && !_disposed) {
+      await releaseAudioFocus();
       await ref.read(bgMusicServiceProvider).resumeAfterAlarm();
     }
   }
@@ -151,6 +153,9 @@ class AudioManager with WidgetsBindingObserver {
     _adhan = false;
     ref.read(notificationServiceProvider).adhanActive = false;
     ref.read(adhanActiveProvider.notifier).state = false;
+    // Odak bırakılınca Spotify vb. kaldığı yerden devam eder. Arka plan
+    // müziği açıksa kendi çalarken odağı yeniden alır.
+    await releaseAudioFocus();
     await ref.read(bgMusicServiceProvider).resumeAfterAlarm();
   }
 

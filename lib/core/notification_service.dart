@@ -533,6 +533,17 @@ class NotificationService {
     }
   }
 
+  /// Uygulamayı arka plana gönderir; kullanıcı ezandan önce nerede idiyse
+  /// (Spotify, ana ekran, kilit ekranı) oraya döner.
+  Future<void> moveAppToBack() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _androidNotificationChannel.invokeMethod('moveToBack');
+    } catch (e) {
+      debugPrint('Uygulama arka plana alınamadı: $e');
+    }
+  }
+
   /// Completes once the reminder changes requested so far have been applied.
   Future<void> get reminderWork => _scheduleQueue;
 

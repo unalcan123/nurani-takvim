@@ -37,6 +37,7 @@ class PrayerAlarmCoordinator {
       prayerName: parts.first,
       scheduledDate: date ?? _ref.read(clockSourceProvider)(),
       showNotification: false,
+      returnToPreviousApp: true,
     );
   }
 
@@ -51,8 +52,14 @@ class PrayerAlarmCoordinator {
     bool showNotification = true,
     DateTime? scheduledDate,
     bool isTest = false,
+    bool returnToPreviousApp = false,
   }) async {
     if (_isShowingAlarm || !prayerNames.contains(prayerName)) return;
+    // Ezan bildirimle ya da uygulama arka plandayken açıldıysa, bitince
+    // kullanıcıyı önceki yerine (Spotify, ana ekran...) geri bırak.
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final sendBack = !isTest && (returnToPreviousApp ||
+        (lifecycle != null && lifecycle != AppLifecycleState.resumed));
     if (!isTest &&
         !_ref.read(alertSettingsProvider).isPrayerEnabled(prayerName)) {
       return;
@@ -101,6 +108,9 @@ class PrayerAlarmCoordinator {
             await audio.stopAdhan();
           } finally {
             await audio.resumeAfterAdhan();
+          }
+          if (sendBack) {
+            await _ref.read(notificationServiceProvider).moveAppToBack();
           }
         }
       } finally {
