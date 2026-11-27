@@ -23,29 +23,23 @@ class SlidePhoto extends StatelessWidget {
     required this.image,
     required this.mode,
     this.backgroundColor = Colors.black,
-    this.cover = false,
   });
 
   final ImageProvider image;
   final PhotoFitMode mode;
   final Color backgroundColor;
 
-  /// Fotoğraf alanı tamamen kaplar (BoxFit.cover); [mode] yok sayılır.
-  final bool cover;
-
   @override
   Widget build(BuildContext context) {
     final foreground = Image(
       image: image,
-      fit: cover ? BoxFit.cover : BoxFit.contain,
-      width: cover ? double.infinity : null,
-      height: cover ? double.infinity : null,
+      fit: BoxFit.contain,
       filterQuality: FilterQuality.high,
       errorBuilder: (_, __, ___) =>
           const Center(child: Icon(Icons.image_not_supported_outlined, color: Colors.grey)),
     );
 
-    if (cover || mode == PhotoFitMode.contain) {
+    if (mode == PhotoFitMode.contain) {
       return ColoredBox(color: backgroundColor, child: foreground);
     }
 

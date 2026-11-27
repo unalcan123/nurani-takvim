@@ -80,7 +80,8 @@ class DashboardHomePage extends ConsumerWidget {
             key: const ValueKey('home-slideshow'),
             height: 0,
             showFullscreenButton: false,
-            coverPhotos: true,
+            fillAssetPhotoBackground: true,
+            showQuoteCaptions: true,
             backgroundColor: brightness == Brightness.dark
                 ? dashboardSidebarDark
                 : const Color(0xFFE3E1DA),

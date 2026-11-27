@@ -71,6 +71,7 @@ flutter:
     - assets/image/
     - assets/fonts/
     - assets/data/slides.json
+    - assets/data/slideshow_text_images.json
     - assets/data/ayetler.json
     - assets/data/hadisler.json
     - assets/data/sozler.json

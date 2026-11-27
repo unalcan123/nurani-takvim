@@ -63,8 +63,13 @@ class SlaytWidget extends ConsumerStatefulWidget {
   /// Resme tıklanınca slayt ayarları açılsın mı?
   final bool enableSettingsTap;
 
-  /// Fotoğraflar alanı tamamen kaplasın (kenarlar kırpılabilir, boşluk kalmaz).
-  final bool coverPhotos;
+  /// Hazır fotoğrafların çevresindeki boşluğu bulanık arka planla doldurur.
+  final bool fillAssetPhotoBackground;
+
+  /// Fotoğrafların altına "Hakikat Damlaları"ndan bir sözü altyazı gibi yazar.
+  /// Üzerinde zaten yazı olan görsellerde (`slideshow_text_images.json`)
+  /// gösterilmez.
+  final bool showQuoteCaptions;
 
   const SlaytWidget({
     super.key,
@@ -76,7 +81,8 @@ class SlaytWidget extends ConsumerStatefulWidget {
     this.hideOnPortrait = false,
     this.showFullscreenButton = true,
     this.enableSettingsTap = true,
-    this.coverPhotos = false,
+    this.fillAssetPhotoBackground = false,
+    this.showQuoteCaptions = false,
   });
 
   @override
@@ -88,6 +94,10 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
   List<SlideImageRef> userImages = [];
   List<SlideItem> hakikatSlides = [];
   bool isLoading = true;
+
+  /// Altyazı sözleri (Hakikat Damlaları) ve üzerinde yazı olan görseller.
+  List<String> _captionQuotes = [];
+  Set<String> _textImages = {};
 
   int _initialPage = 0;
   bool _initialPageLoaded = false;
@@ -167,6 +177,7 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final category = ref.read(alertSettingsProvider).slideCategory;
       await _loadLastPage(category);
+      if (widget.showQuoteCaptions) await _loadCaptionData();
       await _loadAllImages(category);
     });
 
@@ -248,6 +259,34 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
     precacheImage(_getImageProvider(ref.ref), context).catchError((_) {});
   }
 
+  Future<void> _loadCaptionData() async {
+    try {
+      final List<dynamic> slides =
+          json.decode(await rootBundle.loadString('assets/data/slides.json'));
+      final quotes = slides
+          .map((e) => (e['text'] ?? '').toString().trim())
+          .where((t) => t.isNotEmpty && t.length <= 160)
+          .toList();
+      final List<dynamic> textImgs = json.decode(
+          await rootBundle.loadString('assets/data/slideshow_text_images.json'));
+      if (mounted) {
+        setState(() {
+          _captionQuotes = quotes;
+          _textImages = textImgs.cast<String>().toSet();
+        });
+      }
+    } catch (e) {
+      debugPrint('Altyazı sözleri yükleme hatası: $e');
+    }
+  }
+
+  /// [index]. slayt için sabit (her açılışta aynı) ama dağınık bir söz seçer.
+  String? _captionFor(SlideImageRef imageRef, int index) {
+    if (!widget.showQuoteCaptions || _captionQuotes.isEmpty) return null;
+    if (_textImages.contains(imageRef.ref)) return null;
+    return _captionQuotes[(index * 7919 + 13) % _captionQuotes.length];
+  }
+
   Future<void> _loadHakikatSlides() async {
     try {
       final jsonString =
@@ -285,7 +324,10 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
             k.endsWith('.png') ||
             k.endsWith('.webp');
         return okFolder && okExt;
-      }).map((path) => SlideImageRef(path, PhotoFitMode.contain)).toList();
+      }).map((path) => SlideImageRef(
+        path,
+        widget.fillAssetPhotoBackground ? PhotoFitMode.fill : PhotoFitMode.contain,
+      )).toList();
 
       if (mounted) setState(() => assetImages = images);
     } catch (e) {
@@ -407,21 +449,35 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
       // image slide
       final offset = index ~/ (step + 1); // kaç hakikat geçildi
       final imgIdx = (index - offset) % totalImages;
-      return _buildImageSlide(images[imgIdx], height);
+      return _buildImageSlide(images[imgIdx], height, index: index);
     }
   }
 
-  Widget _buildImageSlide(SlideImageRef imageRef, double height) {
+  Widget _buildImageSlide(SlideImageRef imageRef, double height, {int index = 0}) {
+    final photo = SlidePhoto(
+      image: _getImageProvider(imageRef.ref),
+      mode: imageRef.mode,
+      backgroundColor: widget.backgroundColor,
+    );
+    final caption = _captionFor(imageRef, index);
     return ClipRect(
       child: SizedBox(
         width: double.infinity,
         height: height,
-        child: SlidePhoto(
-          image: _getImageProvider(imageRef.ref),
-          mode: imageRef.mode,
-          backgroundColor: widget.backgroundColor,
-          cover: widget.coverPhotos,
-        ),
+        child: caption == null
+            ? photo
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  photo,
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: _QuoteCaption(text: caption, height: height),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -599,7 +655,7 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
               } else if (isKarisik) {
                 return _buildMixedItem(index, actualHeight);
               } else {
-                return _buildImageSlide(allImages[index], actualHeight);
+                return _buildImageSlide(allImages[index], actualHeight, index: index);
               }
             },
             options: CarouselOptions(
@@ -709,33 +765,87 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
 // ─────────────────────────────────────────────────────────
 // ✅ HAKİKAT DAMLALARI SLIDE KARTI
 // ─────────────────────────────────────────────────────────
+/// Fotoğrafın altında, altyazı gibi duran "Hakikat Damlaları" sözü.
+class _QuoteCaption extends StatelessWidget {
+  const _QuoteCaption({required this.text, required this.height});
+
+  final String text;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final fontSize = (height * 0.05).clamp(12.0, 24.0);
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x00000000), Color(0xB3000000)],
+        ),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(fontSize * 1.2, fontSize * 2.2, fontSize * 1.2, fontSize * 0.9),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: fontSize,
+            height: 1.3,
+            fontWeight: FontWeight.w500,
+            shadows: const [Shadow(color: Colors.black87, blurRadius: 6, offset: Offset(0, 1))],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _HakikatSlideCard extends StatelessWidget {
   const _HakikatSlideCard({required this.item});
   final SlideItem item;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
-    final padding = (c.maxWidth * .045).clamp(18.0, 56.0);
+    // Söz, resmin altında altyazı gibi durur: resim görünür kalır, alt
+    // kısımda yumuşak bir karartma üzerinde ortalanmış metin (en çok ~1/3 yükseklik).
+    final padding = (c.maxWidth * .04).clamp(14.0, 48.0);
+    final fontSize = (c.maxHeight * .055).clamp(14.0, 34.0);
     return Stack(fit: StackFit.expand, children: [
       Image.asset('assets/images/all/img_${item.image}.jpg', fit: BoxFit.contain,
         errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF24312D))),
-      const ColoredBox(color: Color(0x88000000)),
-      Padding(padding: EdgeInsets.all(padding), child: Center(
-        child: Container(
-          padding: EdgeInsets.all(padding * .65),
-          decoration: BoxDecoration(color: const Color(0x99000000),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white24)),
-          child: LayoutBuilder(builder: (context, inner) => FittedBox(
-            fit: BoxFit.scaleDown,
-            child: SizedBox(width: inner.maxWidth, child: Text(item.text,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: (c.maxHeight * .05).clamp(22.0, 48.0),
-                height: 1.45, fontWeight: FontWeight.w500, color: Colors.white)),
+      Positioned(
+        left: 0, right: 0, bottom: 0,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              colors: [Color(0x00000000), Color(0x99000000), Color(0xCC000000)],
+              stops: [0.0, 0.35, 1.0],
             ),
-          )),
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(padding, fontSize * 2.0, padding, fontSize * 0.8),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: c.maxHeight * .36),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.bottomCenter,
+                child: SizedBox(
+                  width: c.maxWidth - 2 * padding,
+                  child: Text(item.text,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: fontSize, height: 1.35,
+                      fontWeight: FontWeight.w500, color: Colors.white,
+                      shadows: const [Shadow(color: Colors.black, blurRadius: 6, offset: Offset(0, 1))])),
+                ),
+              ),
+            ),
+          ),
         ),
-      )),
+      ),
     ]);
   });
 }
