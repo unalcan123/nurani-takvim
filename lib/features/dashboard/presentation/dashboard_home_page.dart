@@ -1,3 +1,4 @@
+import '../../../core/tv_mode.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -710,6 +711,7 @@ class _HomeMenuButton extends StatelessWidget {
     final button = compact
         ? FilledButton(
             key: const ValueKey('home-menu-button'),
+            autofocus: kTvMode,
             onPressed: () => Scaffold.of(context).openDrawer(),
             style: FilledButton.styleFrom(
               backgroundColor: dashboardAccentGreen,
@@ -724,6 +726,7 @@ class _HomeMenuButton extends StatelessWidget {
           )
         : FilledButton.icon(
             key: const ValueKey('home-menu-button'),
+            autofocus: kTvMode,
             onPressed: () => Scaffold.of(context).openDrawer(),
             style: FilledButton.styleFrom(backgroundColor: dashboardAccentGreen, foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),

@@ -6,6 +6,7 @@ import 'package:hive/hive.dart';
 import 'package:hive_flutter/adapters.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
+import 'core/tv_mode.dart';
 import 'core/audio_focus.dart';
 import 'core/notification_service.dart';
 import 'core/web_audio_unlock.dart';
@@ -15,6 +16,11 @@ import 'features/settings/presentation/tv_mode_effect.dart';
 Future<void> main() async {
   // Flutter framework'ünü başlat ve plugin'lerin hazır olmasını bekle
   WidgetsFlutterBinding.ensureInitialized();
+  // TV kumandası: odak her zaman görünür (fare/dokunma ile gizlenmesin).
+  if (kTvMode) {
+    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+    installTvRemoteFocusStart();
+  }
   await Hive.initFlutter();
   await Hive.openBox('web_user_images');
   // Web: don't touch orientation at all. Flutter Web treats the list as a

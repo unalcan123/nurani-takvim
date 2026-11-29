@@ -48,7 +48,12 @@ class AppShell extends ConsumerWidget {
         ),
       ),
       body: SafeArea(
-        child: IndexedStack(index: selectedIndex, children: _pages),
+        // Hidden tabs stay alive (state kept) but must not take keyboard /
+        // TV-remote focus, or arrow keys wander into invisible buttons.
+        child: IndexedStack(index: selectedIndex, children: [
+          for (var i = 0; i < _pages.length; i++)
+            ExcludeFocus(excluding: i != selectedIndex, child: _pages[i]),
+        ]),
       ),
     );
   }

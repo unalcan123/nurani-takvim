@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/bg_music_service.dart';
 import 'core/responsive.dart';
+import 'core/tv_mode.dart';
 import 'core/prayer_alarm_coordinator.dart';
 import 'core/prayer_alarm_watcher.dart';
 import 'features/dashboard/presentation/app_shell.dart';
@@ -59,9 +61,10 @@ class _EzanAppState extends ConsumerState<EzanApp> {
       navigatorObservers: [previewRouteObserver],
       debugShowCheckedModeBanner: false,
       title: 'Nurani Takvim',
-      theme: lightTheme,
-      darkTheme: darkTheme,
+      theme: kTvMode ? tvFocusTheme(lightTheme) : lightTheme,
+      darkTheme: kTvMode ? tvFocusTheme(darkTheme) : darkTheme,
       themeMode: themeMode,
+      shortcuts: kTvMode ? {...WidgetsApp.defaultShortcuts, ..._tvShortcuts} : null,
       builder: (outerContext, child) => _PhoneWebScale(child: Builder(builder: (context) {
         // Telefon genişliğinde (mantıksal en kısa kenar < 600) tüm alt
         // sayfalar için varsayılan metin boyutlarına bir taban uygulanır —
@@ -116,6 +119,18 @@ class _EzanAppState extends ConsumerState<EzanApp> {
     );
   }
 }
+
+const Map<ShortcutActivator, Intent> _tvShortcuts = {
+  SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(TraversalDirection.up),
+  SingleActivator(LogicalKeyboardKey.arrowDown): DirectionalFocusIntent(TraversalDirection.down),
+  SingleActivator(LogicalKeyboardKey.arrowLeft): DirectionalFocusIntent(TraversalDirection.left),
+  SingleActivator(LogicalKeyboardKey.arrowRight): DirectionalFocusIntent(TraversalDirection.right),
+  SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+  SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+  SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
+  SingleActivator(LogicalKeyboardKey.browserBack): DismissIntent(),
+  SingleActivator(LogicalKeyboardKey.goBack): DismissIntent(),
+};
 
 /// Web on a phone: mobile browsers in "desktop site" mode, page zoom or some
 /// installed-PWA setups report a far larger viewport than the phone really
