@@ -91,11 +91,19 @@ class DashboardHomePage extends ConsumerWidget {
           // Two rows sharing the same 3:1 column split, so the countdown card
           // ends level with the slideshow and the menu sits beside the strip
           // at the strip's full height.
+          // The left column is at most 3/4 of the width, but never wider than
+          // a 5:3 slide at the available height (the slideshow photos are
+          // 5:3): on wide, short screens (landscape phones) the slide would
+          // otherwise get empty bands left and right. The right column takes
+          // whatever width that frees.
+          final innerW = w - 2 * gap;
+          final topH = h - 2 * gap - gap - stripHeight;
+          final leftW = math.min((innerW - gap) * 3 / 4, topH * _slideAspect);
           return Padding(
             padding: EdgeInsets.all(gap),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(flex: 3, child: slide),
+                SizedBox(width: leftW, child: slide),
                 SizedBox(width: gap),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Expanded(flex: 34, child: city),
@@ -106,7 +114,7 @@ class DashboardHomePage extends ConsumerWidget {
               SizedBox(height: gap),
               SizedBox(height: stripHeight, child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(flex: 3, child: strip),
+                  SizedBox(width: leftW, child: strip),
                   SizedBox(width: gap),
                   Expanded(child: _HomeMenuButton(compact: phoneLandscape,
                       height: stripHeight, scale: phoneLandscape ? 1 : 1.35)),
@@ -135,7 +143,7 @@ class DashboardHomePage extends ConsumerWidget {
               SizedBox(height: gap),
               SizedBox(height: stripH, child: strip),
               SizedBox(height: gap),
-              SizedBox(height: w * .62, child: slide),
+              SizedBox(height: (w - 2 * gap) / _slideAspect, child: slide),
               SizedBox(height: gap),
               menuButton,
             ]);
@@ -145,11 +153,12 @@ class DashboardHomePage extends ConsumerWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               header,
               SizedBox(height: gap),
-              Expanded(flex: 52, child: hero(aspect: 2.4)),
+              Expanded(child: hero(aspect: 2.4)),
               SizedBox(height: gap),
               SizedBox(height: stripH, child: strip),
               SizedBox(height: gap),
-              Expanded(flex: 48, child: slide),
+              // Exactly 5:3 like the slideshow photos, so no side bands.
+              SizedBox(height: (w - 2 * gap) / _slideAspect, child: slide),
               SizedBox(height: gap),
               menuButton,
             ]),
@@ -169,7 +178,7 @@ class DashboardHomePage extends ConsumerWidget {
             SizedBox(height: gap),
             SizedBox(height: (h * .095).clamp(92.0, 130.0), child: strip),
             SizedBox(height: gap),
-            SizedBox(height: math.min(w * .62, h * .42), child: slide),
+            SizedBox(height: math.min((w - 2 * gap) / _slideAspect, h * .42), child: slide),
             SizedBox(height: gap),
             menuButton,
           ]),
@@ -178,6 +187,10 @@ class DashboardHomePage extends ConsumerWidget {
     );
   }
 }
+
+/// Width / height of the bundled slideshow photos (1500x900). The home slide
+/// box is sized to this ratio so the photos fill it without side bands.
+const double _slideAspect = 5 / 3;
 
 class _CityCard extends ConsumerWidget {
   const _CityCard({required this.location, required this.today, required this.now, this.tight = false});
@@ -720,11 +733,14 @@ class _HomeMenuButton extends StatelessWidget {
           );
     return SizedBox(
       height: height ?? 54 * scale,
-      child: Row(children: [
-        CompactPlayControls(compact: compact),
+      // A narrow bar (or large text) gets the icon-only Dinle button, so the
+      // full "Menü" label still fits beside it.
+      child: LayoutBuilder(builder: (context, c) => Row(children: [
+        CompactPlayControls(compact: compact ||
+            c.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 320),
         const SizedBox(width: 8),
         Expanded(child: SizedBox(height: double.infinity, child: button)),
-      ]),
+      ])),
     );
   }
 }

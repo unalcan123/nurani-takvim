@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../presentation/media_hub_page.dart';
 import 'full_player_sheet.dart';
 import 'media_player_controller.dart';
 
@@ -23,7 +24,8 @@ class CompactPlayControls extends ConsumerWidget {
     return ValueListenableBuilder<MediaTrack?>(
       valueListenable: controller.currentTrack,
       builder: (context, track, _) {
-        if (track == null) return const SizedBox.shrink();
+        // Hiçbir şey çalmıyorsa: Kuran/Hadis dinleme sayfasını açan "Dinle".
+        if (track == null) return _ListenButton(compact: compact);
         final buttonConstraints = compact
             ? const BoxConstraints(minWidth: 40, minHeight: 40)
             : const BoxConstraints(minWidth: 48, minHeight: 48);
@@ -81,6 +83,44 @@ class CompactPlayControls extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Ana sayfada, Menü'nün yanında: ayet/hadis dinlemek için Dinle sayfasını
+/// (Kuran, Hadis, Kabe Canlı TV) açar. Bir parça çalınca yerini başlat/durdur
+/// kontrollerine bırakır.
+class _ListenButton extends StatelessWidget {
+  const _ListenButton({required this.compact});
+  final bool compact;
+
+  void _open(BuildContext context) => Navigator.push(
+      context, MaterialPageRoute(builder: (_) => const MediaHubPage()));
+
+  @override
+  Widget build(BuildContext context) {
+    const bg = Color(0xFF242B30);
+    const gold = Color(0xFFE9C981);
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    return SizedBox(
+      height: double.infinity,
+      child: compact
+          ? FilledButton(
+              key: const ValueKey('home-listen-button'),
+              onPressed: () => _open(context),
+              style: FilledButton.styleFrom(backgroundColor: bg, shape: shape,
+                  padding: EdgeInsets.zero, minimumSize: const Size(52, 48)),
+              child: const Icon(Icons.play_arrow_rounded, color: gold, size: 28),
+            )
+          : FilledButton.icon(
+              key: const ValueKey('home-listen-button'),
+              onPressed: () => _open(context),
+              style: FilledButton.styleFrom(backgroundColor: bg, foregroundColor: Colors.white,
+                  shape: shape, padding: const EdgeInsets.symmetric(horizontal: 18),
+                  textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+              icon: const Icon(Icons.play_arrow_rounded, color: gold, size: 28),
+              label: const Text('Dinle'),
+            ),
     );
   }
 }

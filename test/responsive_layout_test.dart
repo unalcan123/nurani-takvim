@@ -151,7 +151,12 @@ void main() {
         final panel = tester.getRect(find.byKey(const ValueKey('home-city-card')));
         final countdown = tester.getRect(find.byKey(const ValueKey('home-countdown')));
         final menu = tester.getRect(find.byKey(const ValueKey('home-menu-button')));
-        expect(slide.width / panel.width, closeTo(3, .01));
+        // Slide column is 3x the info column, unless that would be wider
+        // than a 5:3 slide at its height (wide, short phones): then it is
+        // exactly 5:3 so the photos have no side bands.
+        final ratio = slide.width / panel.width;
+        expect(ratio, lessThanOrEqualTo(3.01));
+        if (ratio < 2.99) expect(slide.width / slide.height, closeTo(5 / 3, .02));
         expect(strip.top, greaterThan(slide.bottom));
         expect(strip.bottom, lessThanOrEqualTo(size.height));
         expect(countdown.top, greaterThan(panel.bottom));

@@ -327,7 +327,10 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
       }).map((path) => SlideImageRef(
         path,
         widget.fillAssetPhotoBackground ? PhotoFitMode.fill : PhotoFitMode.contain,
-      )).toList();
+      )).toList()
+        // Ada göre sıralı: "X.jpg" (Arapçası) hemen ardından "X_meal.jpg"
+        // (meali) gelir.
+        ..sort((a, b) => a.ref.compareTo(b.ref));
 
       if (mounted) setState(() => assetImages = images);
     } catch (e) {
@@ -454,10 +457,16 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
   }
 
   Widget _buildImageSlide(SlideImageRef imageRef, double height, {int index = 0}) {
+    // Uygulamayla gelen resimler alanı doldursun diye kenarlarından biraz
+    // kırpılabilir: yazısız fotoğraflar tamamen doldurur (%25'e kadar),
+    // yazılılar yazı kesilmesin diye en fazla %5. Kullanıcı fotoğrafları
+    // kırpılmaz.
+    final isAsset = imageRef.ref.startsWith('assets/');
     final photo = SlidePhoto(
       image: _getImageProvider(imageRef.ref),
       mode: imageRef.mode,
       backgroundColor: widget.backgroundColor,
+      maxCrop: !isAsset ? 0 : (_textImages.contains(imageRef.ref) ? 0.05 : 0.25),
     );
     final caption = _captionFor(imageRef, index);
     return ClipRect(
