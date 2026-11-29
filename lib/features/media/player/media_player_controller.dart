@@ -41,11 +41,11 @@ final mediaPlayerControllerProvider = Provider<MediaPlayerController>((ref) {
 /// [AudioManager.adhanActiveProvider]) — ezan hiçbir zaman bunun tarafından
 /// engellenmez, yalnızca bu taraf ezana yol verir.
 ///
-/// Bir çalma listesi (ör. bir hafızın tüm sûreleri, [playPlaylist]/[playSurah])
-/// verilirse, bir parça tamamen bitince otomatik olarak listedeki bir
-/// sonrakine geçilir (bkz. [_handleCompleted]). Tek parça çalan [playTrack]
-/// (ör. Hadis dinleme) bu davranışa girmez — kendi tek elemanlı "listesi"
-/// biter bitmez oynatıcı durur.
+/// Bir çalma listesi (ör. bir hafızın tüm sûreleri ya da tüm hadisler,
+/// [playPlaylist]/[playSurah]) verilirse, bir parça tamamen bitince otomatik
+/// olarak listedeki bir sonrakine geçilir (bkz. [_handleCompleted]). Tek parça
+/// çalan [playTrack] (ör. favorilerden tek hadis) bu davranışa girmez — kendi
+/// tek elemanlı "listesi" biter bitmez oynatıcı durur.
 class MediaPlayerController {
   MediaPlayerController(this._ref) {
     _adhanSubscription = _ref.listen<bool>(adhanActiveProvider, (
@@ -102,8 +102,8 @@ class MediaPlayerController {
     }
   }
 
-  /// Tek bir parçayı, bir çalma listesi bağlamı olmadan çalar (ör. Hadis
-  /// dinleme) — bittiğinde otomatik olarak başka bir parçaya geçilmez.
+  /// Tek bir parçayı, bir çalma listesi bağlamı olmadan çalar (ör. favorilerden
+  /// tek hadis) — bittiğinde otomatik olarak başka bir parçaya geçilmez.
   Future<void> playTrack(MediaTrack track) => _play([track], 0);
 
   /// [tracks] listesini çalma listesi olarak ayarlar ve [startIndex]'teki

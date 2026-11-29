@@ -130,7 +130,7 @@ class FullPlayerSheet extends ConsumerWidget {
                       children: [
                         Expanded(child: IconButton(
                           iconSize: 32,
-                          tooltip: 'Önceki Sûre',
+                          tooltip: 'Önceki',
                           icon: const Icon(Icons.skip_previous),
                           onPressed: controller.hasPrevious
                               ? controller.playPreviousSurah
@@ -156,7 +156,7 @@ class FullPlayerSheet extends ConsumerWidget {
                         )),
                         Expanded(child: IconButton(
                           iconSize: 32,
-                          tooltip: 'Sonraki Sûre',
+                          tooltip: 'Sonraki',
                           icon: const Icon(Icons.skip_next),
                           onPressed:
                               controller.hasNext ? controller.playNextSurah : null,

@@ -58,19 +58,19 @@ class _HadithLibraryPageState extends ConsumerState<HadithLibraryPage> {
     // transition.
     ref.read(dashboardSelectedTabProvider.notifier).state = 0;
     Navigator.of(context).popUntil((route) => route.isFirst);
-    final cachedPath = await _cache.cachedFilePath(entry);
-    // Henüz indirilmemişse doğrudan archive.org'dan akışla çal.
-    final source = cachedPath != null
-        ? Uri.file(cachedPath)
-        : Uri.parse(Uri.encodeFull('${manifest.baseUrl}${entry.fileName}'));
-    await controller.playTrack(
-      MediaTrack(
-        id: entry.id,
-        title: entry.title,
-        subtitle: manifest.narrator,
-        source: source,
-      ),
-    );
+    // Tüm hadisler çalma listesi olur: biri bitince sıradaki otomatik
+    // başlar, oynatıcının ileri/geri düğmeleri de hadisler arasında geçer.
+    final entries = manifest.entries;
+    final tracks = await Future.wait(entries.map((e) async {
+      final cachedPath = await _cache.cachedFilePath(e);
+      // Henüz indirilmemişse doğrudan archive.org'dan akışla çal.
+      final source = cachedPath != null
+          ? Uri.file(cachedPath)
+          : Uri.parse(Uri.encodeFull('${manifest.baseUrl}${e.fileName}'));
+      return MediaTrack(id: e.id, title: e.title, subtitle: manifest.narrator, source: source);
+    }));
+    final start = entries.indexWhere((e) => e.id == entry.id);
+    await controller.playPlaylist(tracks, startIndex: start < 0 ? 0 : start);
   }
 
   Future<void> _download(HadithAudioManifest manifest, HadithAudioEntry entry) async {
