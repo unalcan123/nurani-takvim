@@ -6,11 +6,9 @@ import '../../../core/responsive.dart';
 import '../../times/presentation/slayt_widget.dart';
 /// ✅ Hem yatay hem dikey serbest
 Future<void> allowAllOrientations() async {
-  // Flutter Web uses the first listed orientation as a screen lock.
-  if (kIsWeb) {
-    await SystemChrome.setPreferredOrientations([]);
-    return;
-  }
+  // Web: skip. An empty list calls screen.orientation.unlock(), which iOS
+  // Safari doesn't have, and a non-empty list would lock the screen.
+  if (kIsWeb) return;
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,

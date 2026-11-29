@@ -17,10 +17,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
   await Hive.openBox('web_user_images');
-  // Flutter Web uses the first listed orientation as a screen lock.
-  if (kIsWeb) {
-    await SystemChrome.setPreferredOrientations([]);
-  } else {
+  // Web: don't touch orientation at all. Flutter Web treats the list as a
+  // screen lock, and an empty list calls screen.orientation.unlock(), which
+  // iOS Safari doesn't have -> startup crash (white screen on iPhone).
+  if (!kIsWeb) {
     await SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
