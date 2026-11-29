@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'tv_image_codec.dart';
+
 /// Opened from the Samsung TV (Tizen) app, which loads the site with
 /// `?tv=1`. On web, Flutter's default arrow-key shortcuts scroll instead of
 /// moving focus, so a TV remote could not reach any button; in TV mode the
@@ -46,4 +48,47 @@ void installTvRemoteFocusStart() {
     }
     return false;
   });
+}
+
+/// On the TV, wraps an asset or in-memory image so it is decoded by
+/// [tvDecodeImage] (CPU, downscaled) instead of the browser's GPU path, which
+/// draws nothing there. Anywhere else (and for other providers) returns
+/// [provider] unchanged.
+ImageProvider tvSafeImage(ImageProvider provider) {
+  if (!kTvMode || provider is _TvImage) return provider;
+  if (provider is AssetImage || provider is MemoryImage) return _TvImage(provider);
+  return provider;
+}
+
+class _TvImage extends ImageProvider<_TvImage> {
+  const _TvImage(this.inner);
+  final ImageProvider inner;
+
+  @override
+  Future<_TvImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_TvImage>(this);
+
+  Future<Uint8List> _bytes() async {
+    final p = inner;
+    if (p is MemoryImage) return p.bytes;
+    final key = await (p as AssetImage).obtainKey(ImageConfiguration.empty);
+    final data = await key.bundle.load(key.name);
+    return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+
+  @override
+  ImageStreamCompleter loadImage(_TvImage key, ImageDecoderCallback decode) =>
+      OneFrameImageStreamCompleter(_load());
+
+  Future<ImageInfo> _load() async {
+    final codec = await tvDecodeImage(await _bytes());
+    final frame = await codec.getNextFrame();
+    return ImageInfo(image: frame.image);
+  }
+
+  @override
+  bool operator ==(Object other) => other is _TvImage && other.inner == inner;
+
+  @override
+  int get hashCode => Object.hash(_TvImage, inner);
 }

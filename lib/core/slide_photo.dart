@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import 'image_pipeline.dart';
+import 'tv_mode.dart';
 
 /// Bir kullanıcı/asset fotoğrafını, seçilen [PhotoFitMode]'a göre gösteren
 /// TEK ortak widget. Hem fotoğraf önizleme/düzenleme diyaloğu
@@ -123,7 +124,8 @@ class _SlidePhotoState extends State<SlidePhoto> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.mode == PhotoFitMode.contain) {
+    // TV (CPU rendering): no blurred backdrop, it is too heavy without a GPU.
+    if (widget.mode == PhotoFitMode.contain || kTvMode) {
       return ColoredBox(color: widget.backgroundColor, child: _image(BoxFit.contain));
     }
 

@@ -11,6 +11,7 @@ import '../../../core/image_pipeline.dart';
 import '../../../core/platform_file_ops.dart';
 import '../../../core/audio_manager.dart';
 import '../../../core/slide_photo.dart';
+import '../../../core/tv_mode.dart';
 import '../../../theme.dart';
 import '../../settings/data/image_categories.dart';
 import '../../settings/presentation/alert_settings_controller.dart';
@@ -393,7 +394,7 @@ class _SlaytWidgetState extends ConsumerState<SlaytWidget> {
   final ImageProviderCache _imageProviderCache = ImageProviderCache();
 
   ImageProvider _getImageProvider(String path) {
-    return _imageProviderCache.get(path, () => _resolveImageProvider(path));
+    return _imageProviderCache.get(path, () => tvSafeImage(_resolveImageProvider(path)));
   }
 
   ImageProvider _resolveImageProvider(String path) {
@@ -823,7 +824,7 @@ class _HakikatSlideCard extends StatelessWidget {
     final padding = (c.maxWidth * .04).clamp(14.0, 48.0);
     final fontSize = (c.maxHeight * .055).clamp(14.0, 34.0);
     return Stack(fit: StackFit.expand, children: [
-      Image.asset('assets/images/all/img_${item.image}.jpg', fit: BoxFit.contain,
+      Image(image: tvSafeImage(AssetImage('assets/images/all/img_${item.image}.jpg')), fit: BoxFit.contain,
         errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF24312D))),
       Positioned(
         left: 0, right: 0, bottom: 0,

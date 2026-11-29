@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../locations/data/auto_location_service.dart';
 import '../../locations/data/location_providers.dart';
 import '../../locations/data/models.dart';
+import '../../../core/tv_mode.dart';
 import '../../../theme.dart';
 import '../../locations/presentation/city_page.dart';
 import '../../locations/presentation/country_page.dart';
@@ -59,7 +60,9 @@ Future<void> detectAndSaveLocation(BuildContext context, WidgetRef ref) async {
     // Otomatik eşleşme yanlış olabilir (ör. GPS hassasiyeti/idari sınırlar
     // yüzünden komşu bir ilçe seçilebilir) — sessizce kaydetmek yerine
     // kullanıcıya onaylatılır; onaylanmazsa elle seçime yönlendirilir.
-    final confirmed = await showDialog<bool>(
+    // On the TV (no keyboard, located by IP) save straight away; the
+    // location can still be changed from the city card.
+    final confirmed = kTvMode ? true : await showDialog<bool>(
       context: context,
       builder:
           (dialogContext) => AlertDialog(
@@ -96,6 +99,10 @@ Future<void> detectAndSaveLocation(BuildContext context, WidgetRef ref) async {
       sehir: result.sehir!,
       ilce: result.ilce!,
     );
+    if (kTvMode) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Konum: ${result.ilce!.ilceAdi}, ${result.sehir!.sehirAdi}')));
+    }
     await openSavedLocation(context, ref, saved);
   } on AutoLocationError catch (e) {
     if (!context.mounted) return;

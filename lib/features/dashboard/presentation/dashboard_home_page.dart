@@ -760,13 +760,35 @@ String _formatRemaining(Duration d) => d.isNegative ? '00:00:00'
 
 /// Konum yokken geri sayım kartındaki tek düğme. Otomatik bulma, elle seçme
 /// ve son konumlar açılan pencerede.
-class _LocationPrompt extends ConsumerWidget {
+class _LocationPrompt extends ConsumerStatefulWidget {
   const _LocationPrompt({required this.width, required this.tight});
   final double width;
   final bool tight;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_LocationPrompt> createState() => _LocationPromptState();
+}
+
+class _LocationPromptState extends ConsumerState<_LocationPrompt> {
+  /// On the TV, find the location by itself once per app start when none
+  /// is saved yet (there is no GPS prompt to answer there).
+  static bool _tvAutoTried = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (kTvMode && !_tvAutoTried) {
+      _tvAutoTried = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) detectAndSaveLocation(context, ref);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = widget.width;
+    final tight = widget.tight;
     const gold = Color(0xFFE9C981);
     final fontSize = (width * .05).clamp(16.0, 20.0);
     return SizedBox(

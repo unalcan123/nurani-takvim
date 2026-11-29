@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../../../core/tv_mode.dart';
+
 import 'location_repository.dart';
 import 'models.dart';
 
@@ -56,8 +58,12 @@ class AutoLocationService {
   AutoLocationService(this._repo);
 
   Future<AutoLocationResult> detect() async {
-    final position = await _getCurrentPosition();
-    final address = await _reverseGeocode(position.latitude, position.longitude);
+    // A TV has no GPS and its browser no usable geolocation: locate it by
+    // its internet connection (IP) instead, which is accurate to the city.
+    final (lat, lon) = kTvMode
+        ? await _ipPosition()
+        : await _getCurrentPosition().then((p) => (p.latitude, p.longitude));
+    final address = await _reverseGeocode(lat, lon);
 
     final ulkeler = await _repo.ulkeler();
     final ulke = _matchCountry(ulkeler, address);
@@ -112,6 +118,18 @@ class AutoLocationService {
     return Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(accuracy: LocationAccuracy.best, timeLimit: Duration(seconds: 15)),
     );
+  }
+
+  Future<(double, double)> _ipPosition() async {
+    final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 10)));
+    try {
+      final r = await dio.get('https://ipwho.is/');
+      final d = r.data as Map<String, dynamic>;
+      if (d['success'] != true) throw const AutoLocationError(AutoLocationErrorType.networkError, 'Konum internet bağlantısından bulunamadı.');
+      return ((d['latitude'] as num).toDouble(), (d['longitude'] as num).toDouble());
+    } on DioException catch (e) {
+      throw AutoLocationError(AutoLocationErrorType.networkError, 'Konum bilgisi alınamadı: ${e.message}');
+    }
   }
 
   Future<_ReverseGeocodeAddress> _reverseGeocode(double lat, double lon) async {
