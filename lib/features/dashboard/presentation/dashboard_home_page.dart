@@ -1,5 +1,6 @@
 import '../../../core/tv_mode.dart';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/live_clock.dart';
@@ -17,6 +18,8 @@ import '../../times/presentation/time_utils.dart';
 import '../../times/presentation/times_page.dart' show timesProvider;
 import 'date_format.dart';
 import 'location_flow.dart';
+import 'web_compact_prayer_panel.dart';
+import '../../settings/presentation/mode_controller.dart';
 
 /// The home screen always shows today's live schedule, independently of the
 /// date being browsed on the separate prayer-times / daily-content pages.
@@ -39,6 +42,11 @@ class DashboardHomePage extends ConsumerWidget {
     final unavailable = selected == null ? 'Vakitler için şehir seçin'
         : result?.hasError == true ? 'Vakitler alınamadı. Yeniden denenecek.'
         : 'Güncel vakitler yükleniyor';
+    final compactWeb = kIsWeb && !kTvMode && location == null && selected != null &&
+        ref.watch(modeProvider) != AppMode.tv && ref.watch(webCompactPrayerProvider);
+    // Do not display an approximate next-day prayer time when tomorrow's data is absent.
+    final compactNext = next != null && (tomorrow != null ||
+        next.time.isBefore(DateTime(now.year, now.month, now.day + 1))) ? next : null;
 
     return ColoredBox(
       color: dashboardBg(brightness),
@@ -68,6 +76,11 @@ class DashboardHomePage extends ConsumerWidget {
         final countdown = _CountdownCard(today: today, next: next, now: now, unavailable: unavailable, tight: phone,
             needsLocation: selected == null,
             maxAspect: phone && !landscape ? 1.45 : 1.15);
+        final mini = WebCompactPrayerPanel(
+          next: compactNext, now: now,
+          unavailable: next != null && compactNext == null
+              ? 'Yarının vakitleri bekleniyor' : unavailable,
+        );
         // Portrait phones are narrow enough that a single 6-column row
         // crushes each prayer name/time; split into a 3x2 grid there. A
         // landscape phone already has enough width for one row, but still
@@ -109,7 +122,10 @@ class DashboardHomePage extends ConsumerWidget {
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Expanded(flex: 34, child: city),
                   SizedBox(height: gap),
-                  Expanded(flex: 66, child: countdown),
+                  if (compactWeb)
+                    SizedBox(height: math.min(76.0, math.max(0.0, topH * .38)), child: mini)
+                  else
+                    Expanded(flex: 66, child: countdown),
                 ])),
               ])),
               SizedBox(height: gap),
@@ -140,7 +156,8 @@ class DashboardHomePage extends ConsumerWidget {
             return ListView(padding: EdgeInsets.all(gap), children: [
               header,
               SizedBox(height: gap),
-              SizedBox(height: 230 * scale, child: hero(aspect: 2.4)),
+              SizedBox(height: (compactWeb ? 76 : 230) * scale,
+                  child: compactWeb ? mini : hero(aspect: 2.4)),
               SizedBox(height: gap),
               SizedBox(height: stripH, child: strip),
               SizedBox(height: gap),
@@ -154,12 +171,18 @@ class DashboardHomePage extends ConsumerWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               header,
               SizedBox(height: gap),
-              Expanded(child: hero(aspect: 2.4)),
+              if (compactWeb)
+                SizedBox(height: 76 * scale, child: mini)
+              else
+                Expanded(child: hero(aspect: 2.4)),
               SizedBox(height: gap),
               SizedBox(height: stripH, child: strip),
               SizedBox(height: gap),
               // Exactly 5:3 like the slideshow photos, so no side bands.
-              SizedBox(height: (w - 2 * gap) / _slideAspect, child: slide),
+              if (compactWeb)
+                Expanded(child: Center(child: AspectRatio(aspectRatio: _slideAspect, child: slide)))
+              else
+                SizedBox(height: (w - 2 * gap) / _slideAspect, child: slide),
               SizedBox(height: gap),
               menuButton,
             ]),
@@ -170,16 +193,28 @@ class DashboardHomePage extends ConsumerWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             // The slideshow letterboxes its photos, so it only gets the height
             // a landscape photo needs; everything else goes to the top row.
-            Expanded(child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(flex: 2, child: city),
-                SizedBox(width: gap),
-                Expanded(flex: 3, child: hero(aspect: 1.7)),
-              ])),
+            if (compactWeb)
+              SizedBox(height: (h * .18).clamp(92.0, 160.0), child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(flex: 2, child: city),
+                  SizedBox(width: gap),
+                  Expanded(flex: 3, child: Center(child: SizedBox(height: 76, width: double.infinity, child: mini))),
+                ],
+              ))
+            else
+              Expanded(child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(flex: 2, child: city),
+                  SizedBox(width: gap),
+                  Expanded(flex: 3, child: hero(aspect: 1.7)),
+                ])),
             SizedBox(height: gap),
             SizedBox(height: (h * .095).clamp(92.0, 130.0), child: strip),
             SizedBox(height: gap),
-            SizedBox(height: math.min((w - 2 * gap) / _slideAspect, h * .42), child: slide),
+            if (compactWeb)
+              Expanded(child: Center(child: AspectRatio(aspectRatio: _slideAspect, child: slide)))
+            else
+              SizedBox(height: math.min((w - 2 * gap) / _slideAspect, h * .42), child: slide),
             SizedBox(height: gap),
             menuButton,
           ]),

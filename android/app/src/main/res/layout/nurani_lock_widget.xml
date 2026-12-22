@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp"
+    android:background="@android:color/transparent">
+
+    <TextView
+        android:id="@+id/nurani_widget_next"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:text="Sıradaki vakit"
+        android:textColor="#FFFFFFFF"
+        android:textSize="19sp"
+        android:fontFamily="sans-serif-medium"
+        android:shadowColor="#E6000000"
+        android:shadowDx="0"
+        android:shadowDy="1.5"
+        android:shadowRadius="3.5" />
+
+    <Chronometer
+        android:id="@+id/nurani_widget_countdown"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textSize="14sp"
+        android:textColor="#FFFFFFFF"
+        android:fontFamily="sans-serif-medium"
+        android:shadowColor="#E6000000"
+        android:shadowDx="0"
+        android:shadowDy="1.5"
+        android:shadowRadius="3.5"
+        android:visibility="gone" />
+</LinearLayout>

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/lock_screen_widget.dart';
 import '../../favorites/data/models.dart';
 import '../../locations/data/models.dart';
 
@@ -42,7 +43,10 @@ class PrefsRepository {
   bool getShowEvent() => _prefs.getBool(_showEventKey) ?? true;
   bool getShowSoz() => _prefs.getBool(_showSozKey) ?? true;
 
-  Future<void> setShowAyet(bool value) => _prefs.setBool(_showAyetKey, value);
+  Future<void> setShowAyet(bool value) async {
+    await _prefs.setBool(_showAyetKey, value);
+    await syncLockWidget();
+  }
   Future<void> setShowHadith(bool value) => _prefs.setBool(_showHadithKey, value);
   Future<void> setShowEvent(bool value) => _prefs.setBool(_showEventKey, value);
   Future<void> setShowSoz(bool value) => _prefs.setBool(_showSozKey, value);
@@ -50,6 +54,7 @@ class PrefsRepository {
   Future<void> saveVakitler(String ilceId, List<Vakit> list) async {
     final data = list.map((v) => v.toJson()).toList();
     await _prefs.setString(_cachedVakitlerKey + ilceId, json.encode(data));
+    await syncLockWidget();
   }
 
   List<Vakit>? getCachedVakitler(String ilceId) {
@@ -73,6 +78,23 @@ class PrefsRepository {
     final updatedList = currentLocations.take(4).toList();
     final List<String> jsonList = updatedList.map((loc) => json.encode(loc.toJson())).toList();
     await _prefs.setStringList(_recentLocationsKey, jsonList);
+    await syncLockWidget();
+  }
+
+  /// Push only the selected location's already cached, non-guessed prayer data.
+  Future<bool> syncLockWidget() async {
+    if (!LockScreenWidgetBridge.supported) return false;
+    try {
+      final locations = getRecentLocations();
+      final current = locations.isEmpty ? null : locations.first;
+      return LockScreenWidgetBridge.sync(
+        location: current,
+        rows: current == null ? null : getCachedVakitler(current.ilce.ilceId),
+        showAyet: getShowAyet(),
+      );
+    } catch (_) {
+      return false;
+    }
   }
 
   ThemeMode getThemeMode() {

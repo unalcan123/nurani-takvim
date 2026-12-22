@@ -30,7 +30,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <application
-        android:label="tvaap_clean"
+        android:label="${nuraniAppLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:banner="@mipmap/ic_launcher"
@@ -60,6 +60,23 @@
             android:exported="false"
             android:stopWithTask="true"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Standard, opt-in home/lock screen widget (no lock-screen replacement). -->
+        <receiver
+            android:name=".NuraniLockWidget"
+            android:exported="false"
+            android:label="@string/nurani_lock_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/nurani_lock_widget_info" />
+        </receiver>
 
         <activity
             android:name=".MainActivity"

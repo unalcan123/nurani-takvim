@@ -20,6 +20,20 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.tvaap/lock_widget").setMethodCallHandler { call, result ->
+            if (call.method != "sync") {
+                result.notImplemented()
+            } else {
+                try {
+                    val payload = call.arguments as? String ?: "{}"
+                    NuraniLockWidget.sync(this, payload)
+                    result.success(true)
+                } catch (e: Exception) {
+                    result.error("lock_widget", e.message, null)
+                }
+            }
+        }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, VIBRATION_CHANNEL).setMethodCallHandler { call, result ->
             if (call.method == "vibrate") {
                 val duration = call.argument<Int>("duration")?.toLong() ?: 500L

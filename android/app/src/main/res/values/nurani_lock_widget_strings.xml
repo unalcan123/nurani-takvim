@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nurani_lock_widget_name">Nuranî Takvim – Kilit Ekranı</string>
+    <string name="nurani_lock_widget_description">Sıradaki namaz vakti ve canlı geri sayım.</string>
+</resources>
