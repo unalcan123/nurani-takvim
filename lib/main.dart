@@ -47,6 +47,9 @@ Future<void> main() async {
     ],
   );
 
+  // Sync cached lock-screen widget data without adding any permission.
+  await container.read(prefsRepositoryProvider).syncLockWidget();
+
   // Bildirim servisini de uygulama başlamadan önce başlat
   final notificationService = container.read(notificationServiceProvider);
   await notificationService.init();

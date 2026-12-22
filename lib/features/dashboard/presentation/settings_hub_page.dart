@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../../core/lock_screen_widget.dart';
 import '../../../core/responsive.dart';
+import '../../../core/tv_mode.dart';
 import '../../../theme.dart';
 import '../../locations/presentation/country_page.dart';
 import '../../locations/presentation/recent_locations_page.dart';
@@ -43,6 +45,10 @@ class SettingsHubPage extends ConsumerWidget {
             const _QiblaQuickCard(),
           ],
           const SizedBox(height: 10),
+          if (LockScreenWidgetBridge.supported && !kTvMode) ...[
+            const _LockScreenWidgetCard(),
+            const SizedBox(height: 10),
+          ],
           const _GeneralSection(),
           const SizedBox(height: 10),
           const _LocationSection(),
@@ -361,6 +367,59 @@ class _PrivacySection extends StatelessWidget {
           subtitle: Text('1.0.0'),
         ),
       ],
+    );
+  }
+}
+
+/// The widget is added by the device owner, preserving Android's keyguard.
+class _LockScreenWidgetCard extends ConsumerWidget {
+  const _LockScreenWidgetCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.lock_outline),
+        title: const Text('Kilit Ekranı'),
+        subtitle: const Text('Âyet, namaz vakitleri ve geri sayım'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Nuranî Takvim – Kilit Ekranı'),
+            content: const SingleChildScrollView(
+              child: Text(
+                'Samsung Galaxy: Galaxy Store’dan Good Lock ve LockStar’ı '
+                'kurun. LockStar’da kilit ekranını düzenleyin ve widget '
+                'seçicisinden Nuranî Takvim – Kilit Ekranı’nı ekleyin. '
+                'Telefonun kendi saatini ve seçtiğiniz duvar kâğıdını koruyun.\n\n'
+                'Diğer Android cihazlarda kilit ekranı widget desteği modele '
+                'göre değişir. Destek yoksa aynı widget ana ekrana eklenebilir.\n\n'
+                'Vakitler seçili konumun kayıtlı verisinden alınır. Kayıtlar '
+                'sona ererse namaz vakitlerini uygulamadan yenileyin. '
+                'Canlı geri sayım cihaz desteğine ve alarm izinlerine bağlıdır.',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  final ok = await ref.read(prefsRepositoryProvider).syncLockWidget();
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(ok ? 'Widget verisi güncellendi.' : 'Widget güncellenemedi.'),
+                  ));
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                },
+                child: const Text('Widget’ı güncelle'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Kapat'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
