@@ -22,7 +22,7 @@ jobs:
           flutter-version: '3.38.1'
           cache: true
       - run: flutter pub get
-      - run: flutter test test/lock_screen_widget_test.dart
+      - run: flutter test test/lock_screen_widget_test.dart test/web_compact_prayer_panel_test.dart
       - name: Build ARM64 original-app APK
         run: flutter build apk --debug --target-platform android-arm64
       - uses: actions/upload-artifact@v4
@@ -31,3 +31,15 @@ jobs:
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+  web-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test test/web_compact_prayer_panel_test.dart
+      - run: flutter build web --release --base-href "/nurani-takvim/"

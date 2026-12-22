@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -18,6 +19,7 @@ import '../../settings/presentation/slide_settings_page.dart';
 import '../../settings/presentation/theme_controller.dart';
 import 'app_shell.dart';
 import 'location_flow.dart';
+import 'web_compact_prayer_panel.dart';
 
 /// Tüm uygulama ayarları burada, kategorilere ayrılmış olarak toplanır.
 /// Ana ekranda (Dashboard) ayrı ayrı tema/bildirim/hesaplama ikonu
@@ -47,6 +49,21 @@ class SettingsHubPage extends ConsumerWidget {
           const SizedBox(height: 10),
           if (LockScreenWidgetBridge.supported && !kTvMode) ...[
             const _LockScreenWidgetCard(),
+            const SizedBox(height: 10),
+          ],
+          if (kIsWeb && !kTvMode && ref.watch(modeProvider) != AppMode.tv) ...[
+            Card(
+              child: SwitchListTile(
+                secondary: const Icon(Icons.timer_outlined),
+                title: const Text('Küçük vakit sayacı'),
+                subtitle: const Text('Ana sayfada yalnızca sıradaki vakit ve kalan süre'),
+                value: ref.watch(webCompactPrayerProvider),
+                onChanged: (value) async {
+                  ref.read(webCompactPrayerProvider.notifier).state = value;
+                  await ref.read(sharedPrefsProvider).setBool(webCompactPrayerKey, value);
+                },
+              ),
+            ),
             const SizedBox(height: 10),
           ],
           const _GeneralSection(),
