@@ -49,7 +49,6 @@ class NuraniLockWidget : AppWidgetProvider() {
         private val prayerNames = listOf("İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı")
 
         private data class Prayer(val name: String, val timestamp: Long)
-        private data class Verse(val label: String, val meal: String)
 
         fun sync(context: Context, payload: String) {
             // Validate before persisting a private, versioned data snapshot.
@@ -121,11 +120,6 @@ class NuraniLockWidget : AppWidgetProvider() {
             val todaysPrayers = prayers(rowFor(todayKey), 0)
             // Do not guess missing prayer times, even after Isha.
             val completeToday = todaysPrayers.size == prayerKeys.size
-            val previous = if (completeToday) {
-                (prayers(rowFor(dayKey(-1)), -1) + todaysPrayers).lastOrNull {
-                    it.timestamp <= nowMillis
-                }
-            } else null
             val next = if (completeToday) {
                 todaysPrayers.firstOrNull { it.timestamp > nowMillis }
                     ?: prayers(rowFor(dayKey(1)), 1).firstOrNull {
@@ -153,12 +147,6 @@ class NuraniLockWidget : AppWidgetProvider() {
             }
 
             val views = RemoteViews(context.packageName, R.layout.nurani_lock_widget)
-            val location = payload.optString("location").trim()
-            views.setTextViewText(R.id.nurani_widget_location,
-                if (location.isEmpty()) "Nuranî Takvim" else location)
-            views.setTextViewText(R.id.nurani_widget_current, if (previous != null) {
-                "${previous.name}  ${timeFormat.format(previous.timestamp)}"
-            } else "—")
             views.setTextViewText(R.id.nurani_widget_next, if (next != null) {
                 "${next.name}  ${timeFormat.format(next.timestamp)}"
             } else "Vakitleri güncelle")
@@ -175,44 +163,9 @@ class NuraniLockWidget : AppWidgetProvider() {
                     SystemClock.elapsedRealtime(), null, false)
             }
 
-            val verse = if (payload.optBoolean("showAyet", true)) verseForDate(context, now) else null
-            views.setViewVisibility(R.id.nurani_widget_verse_group,
-                if (verse != null) View.VISIBLE else View.GONE)
-            if (verse != null) {
-                views.setTextViewText(R.id.nurani_widget_verse_ref, verse.label)
-                views.setTextViewText(R.id.nurani_widget_verse, verse.meal)
-            }
             // No launch intent, full-screen overlay, wake lock or keyguard dismissal.
             manager.updateAppWidget(ids, views)
         }
 
-        private fun verseForDate(context: Context, date: Calendar): Verse? {
-            return runCatching {
-                val json = context.assets.open("flutter_assets/assets/data/ayetler.json")
-                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val entries = JSONObject(json).getJSONArray("tr")
-                if (entries.length() == 0) return null
-                // Match the existing Flutter repository's start-of-year duration selection,
-                // using local midnight (also during daylight saving time).
-                val start = (date.clone() as Calendar).apply {
-                    set(Calendar.DAY_OF_YEAR, 1)
-                    set(Calendar.HOUR_OF_DAY, 0)
-                    set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }
-                val today = (date.clone() as Calendar).apply {
-                    set(Calendar.HOUR_OF_DAY, 0)
-                    set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }
-                val day = ((today.timeInMillis - start.timeInMillis) / 86_400_000L).toInt()
-                val verse = entries.getJSONObject(day % entries.length())
-                val ref = "${verse.optString("sureAdi")} ${verse.optInt("sureNo")}:${verse.optString("ayetNo")}"
-                val sample = if (verse.optBoolean("isSampleData", true)) " · Örnek içerik" else ""
-                Verse(ref + sample, verse.getString("meal"))
-            }.getOrNull()
-        }
     }
 }

@@ -381,7 +381,7 @@ class _LockScreenWidgetCard extends ConsumerWidget {
       child: ListTile(
         leading: const Icon(Icons.lock_outline),
         title: const Text('Kilit Ekranı'),
-        subtitle: const Text('Âyet, namaz vakitleri ve geri sayım'),
+        subtitle: const Text('Sıradaki namaz vakti ve geri sayım'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => showDialog<void>(
           context: context,
@@ -392,7 +392,7 @@ class _LockScreenWidgetCard extends ConsumerWidget {
                 'Samsung Galaxy: Galaxy Store’dan Good Lock ve LockStar’ı '
                 'kurun. LockStar’da kilit ekranını düzenleyin ve widget '
                 'seçicisinden Nuranî Takvim – Kilit Ekranı’nı ekleyin. '
-                'Telefonun kendi saatini ve seçtiğiniz duvar kâğıdını koruyun.\n\n'
+                'Telefonun kendi saatini ve seçtiğiniz duvar kâğıdını koruyun. Widget şeffaf ve küçüktür; yalnızca sıradaki vakit ve geri sayım gösterir. Eski büyük widget varsa kaldırıp yeniden ekleyin.\n\n'
                 'Diğer Android cihazlarda kilit ekranı widget desteği modele '
                 'göre değişir. Destek yoksa aynı widget ana ekrana eklenebilir.\n\n'
                 'Vakitler seçili konumun kayıtlı verisinden alınır. Kayıtlar '

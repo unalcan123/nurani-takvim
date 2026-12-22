@@ -3,52 +3,44 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp"
-    android:background="@drawable/nurani_lock_widget_background">
+    android:gravity="center"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp"
+    android:background="@android:color/transparent">
 
-    <TextView android:id="@+id/nurani_widget_location"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:maxLines="1" android:ellipsize="end"
-        android:text="@string/nurani_lock_widget_name" android:textColor="#D0E8DE"
-        android:textSize="12sp" android:fontFamily="sans-serif-medium" />
+    <TextView
+        android:id="@+id/nurani_widget_next"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:text="Sıradaki vakit"
+        android:textColor="#FFFFFFFF"
+        android:textSize="19sp"
+        android:fontFamily="sans-serif-medium"
+        android:shadowColor="#E6000000"
+        android:shadowDx="0"
+        android:shadowDy="1.5"
+        android:shadowRadius="3.5" />
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:layout_marginTop="5dp">
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:orientation="vertical">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="Önceki vakit" android:textColor="#CCD9D6" android:textSize="11sp" />
-            <TextView android:id="@+id/nurani_widget_current"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:maxLines="1" android:text="—" android:textColor="#FFFFFF"
-                android:textSize="15sp" android:fontFamily="sans-serif-medium" />
-        </LinearLayout>
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1.2" android:orientation="vertical" android:gravity="end">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Sıradaki vakit" android:textColor="#CCD9D6" android:textSize="11sp" />
-            <TextView android:id="@+id/nurani_widget_next"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="end" android:maxLines="1" android:ellipsize="end"
-                android:text="Vakitleri güncelle" android:textColor="#C7F5D6"
-                android:textSize="16sp" android:fontFamily="sans-serif-medium" />
-            <Chronometer android:id="@+id/nurani_widget_countdown"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textSize="14sp" android:textColor="#F4D6A0" android:visibility="gone" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout android:id="@+id/nurani_widget_verse_group"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:layout_marginTop="8dp">
-        <TextView android:id="@+id/nurani_widget_verse_ref"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:maxLines="1" android:ellipsize="end"
-            android:text="Günün âyeti" android:textSize="12sp"
-            android:textColor="#C7F5D6" android:fontFamily="sans-serif-medium" />
-        <TextView android:id="@+id/nurani_widget_verse"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:maxLines="3" android:ellipsize="end"
-            android:textColor="#FFFFFF" android:textSize="13sp" android:layout_marginTop="2dp" />
-    </LinearLayout>
+    <Chronometer
+        android:id="@+id/nurani_widget_countdown"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textSize="14sp"
+        android:textColor="#FFFFFFFF"
+        android:fontFamily="sans-serif-medium"
+        android:shadowColor="#E6000000"
+        android:shadowDx="0"
+        android:shadowDy="1.5"
+        android:shadowRadius="3.5"
+        android:visibility="gone" />
 </LinearLayout>

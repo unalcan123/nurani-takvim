@@ -14,6 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
+          cache: gradle
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
@@ -22,13 +23,11 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter test test/lock_screen_widget_test.dart
-      - name: Build ARM64 side-by-side test APK
-        env:
-          NURANI_LOCK_WIDGET_PILOT: 'true'
+      - name: Build ARM64 original-app APK
         run: flutter build apk --debug --target-platform android-arm64
       - uses: actions/upload-artifact@v4
         with:
-          name: nurani-lock-widget-debug
+          name: nurani-takvim-android-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
