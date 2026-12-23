@@ -63,6 +63,12 @@ class AutoLocationService {
     final (lat, lon) = kTvMode
         ? await _ipPosition()
         : await _getCurrentPosition().then((p) => (p.latitude, p.longitude));
+    return detectAt(lat, lon);
+  }
+
+  /// Same matching as [detect], for a position the caller already has
+  /// (the background auto-update reads it without prompting).
+  Future<AutoLocationResult> detectAt(double lat, double lon) async {
     final address = await _reverseGeocode(lat, lon);
 
     final ulkeler = await _repo.ulkeler();

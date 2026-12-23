@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../../../core/auto_location_updater.dart';
 
 import '../../../core/lock_screen_widget.dart';
 import '../../../core/responsive.dart';
@@ -260,11 +262,30 @@ class _LocationSectionState extends ConsumerState<_LocationSection> {
           leading: _detecting
               ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.my_location_outlined),
-          title: const Text('Otomatik Konum (GPS)'),
+          title: const Text('Konumumu şimdi bul (GPS)'),
           subtitle: const Text('Konumunuzu bulup en yakın ilçeyle eşleştirir'),
           enabled: !_detecting,
           onTap: _detectLocation,
         ),
+        if (!kTvMode)
+          SwitchListTile(
+            key: const ValueKey('auto-location-switch'),
+            secondary: const Icon(Icons.share_location_outlined),
+            title: const Text('Otomatik konum'),
+            subtitle: const Text('Başka bir şehre gidince uygulama açıldığında konumu kendisi değiştirir'),
+            value: ref.watch(autoLocationEnabledProvider),
+            onChanged: (value) async {
+              ref.read(autoLocationEnabledProvider.notifier).state = value;
+              await ref.read(sharedPrefsProvider).setBool(autoLocationEnabledKey, value);
+              if (!value) return;
+              // Turning it on is the moment to ask for location permission.
+              var permission = await Geolocator.checkPermission();
+              if (permission == LocationPermission.denied) {
+                permission = await Geolocator.requestPermission();
+              }
+              await ref.read(autoLocationUpdaterProvider).check(force: true);
+            },
+          ),
         const Divider(height: 1),
         ListTile(
           leading: const Icon(Icons.history_outlined),

@@ -21,6 +21,9 @@
             android:layout_height="14dp"
             android:src="@drawable/nurani_widget_moon" />
         <TextView
+        android:shadowColor="#99000000"
+        android:shadowDy="1"
+        android:shadowRadius="4"
             android:id="@+id/nw_city"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -35,6 +38,9 @@
             android:textColor="#FFF0CD7E"
             android:textSize="11sp" />
         <TextView
+        android:shadowColor="#99000000"
+        android:shadowDy="1"
+        android:shadowRadius="4"
             android:id="@+id/nw_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -57,6 +63,9 @@
             android:layout_weight="1"
             android:orientation="vertical">
             <TextView
+        android:shadowColor="#99000000"
+        android:shadowDy="1"
+        android:shadowRadius="4"
                 android:id="@+id/nw_next_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -66,6 +75,9 @@
                 android:textColor="#B3E6ECF5"
                 android:textSize="12sp" />
             <Chronometer
+        android:shadowColor="#99000000"
+        android:shadowDy="1"
+        android:shadowRadius="4"
                 android:id="@+id/nw_countdown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -78,6 +90,9 @@
                 android:textSize="36sp"
                 android:visibility="gone" />
             <TextView
+        android:shadowColor="#99000000"
+        android:shadowDy="1"
+        android:shadowRadius="4"
                 android:id="@+id/nw_fallback"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -89,6 +104,9 @@
                 android:textSize="14sp" />
         </LinearLayout>
         <TextView
+        android:shadowColor="#99000000"
+        android:shadowDy="1"
+        android:shadowRadius="4"
             android:id="@+id/nw_next_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

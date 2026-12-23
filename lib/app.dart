@@ -1,3 +1,4 @@
+import 'core/auto_location_updater.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -31,6 +32,8 @@ class _EzanAppState extends ConsumerState<EzanApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(bgMusicServiceProvider).init();
       ref.read(prayerAlarmCoordinatorProvider).handleInitialNotificationLaunch();
+      // Follow the user to a new city (only with permission already given).
+      ref.read(autoLocationUpdaterProvider).start();
     });
   }
 
