@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../locations/data/auto_location_service.dart';
 import '../../locations/data/location_providers.dart';
 import '../../locations/data/models.dart';
+import '../../../core/responsive.dart';
 import '../../../core/tv_mode.dart';
 import '../../../theme.dart';
 import '../../locations/presentation/city_page.dart';
@@ -156,7 +157,8 @@ Future<void> showLocationSheet(BuildContext context, WidgetRef ref) {
   // Ana sayfadaki gibi: telefon biçimli dikey ekranda (Chrome "masaüstü
   // sitesi" ~980px bildirse bile) pencere tam genişlikte ve orantılı büyük.
   final size = MediaQuery.sizeOf(context);
-  final phoneShaped = size.height / size.width >= 1.75;
+  final phoneShaped = size.height > size.width &&
+      (isPhoneSize(size) || isPhoneShapedContext(context, size));
   final s = phoneShaped ? (size.width / 400).clamp(1.0, 2.6) : 1.2;
   return showModalBottomSheet<void>(
     context: context,

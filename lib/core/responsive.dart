@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Logical-pixel shortest-side threshold below which the UI is treated as a
@@ -9,6 +10,37 @@ const double kPhoneBreakpoint = 600;
 /// stays roughly constant whether held portrait or landscape, while using
 /// raw width alone would misclassify a landscape phone as a tablet.
 bool isPhoneSize(Size size) => size.shortestSide < kPhoneBreakpoint;
+
+/// Whether [window] is showing on a phone although it may be wider than
+/// [kPhoneBreakpoint] logical pixels: Chrome's page zoom and "desktop site"
+/// mode report 768-980px on a phone.
+///
+/// The window alone is not enough. Chrome's address bar plus its bottom
+/// toolbar bring a 384x832 phone down to 1.64 tall, which is a tablet's
+/// shape, so the physical screen (which no toolbar changes) decides too.
+bool isPhoneShaped(Size window, Size screen, {required bool mobileOs}) {
+  if (window.isEmpty) return false;
+  final windowRatio = window.longestSide / window.shortestSide;
+  if (windowRatio >= 1.75) return true;
+  // The web engine reads the screen size once at startup, so an unfolded
+  // foldable can still report its narrow cover screen: a nearly square
+  // window is never a phone.
+  if (screen.isEmpty || windowRatio < 1.3) return false;
+  final screenRatio = screen.longestSide / screen.shortestSide;
+  // Tablets are at most 1.67. "Desktop site" hides the mobile OS; there only
+  // an upright screen taller than any monitor (16:9 = 1.78) counts.
+  return mobileOs
+      ? screenRatio >= 1.75
+      : screen.height > screen.width && screenRatio >= 1.9;
+}
+
+/// [isPhoneShaped] for [window] on the screen [context] is shown on.
+bool isPhoneShapedContext(BuildContext context, Size window) => isPhoneShaped(
+      window,
+      View.of(context).display.size,
+      mobileOs: defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS,
+    );
 
 bool isPhoneContext(BuildContext context) =>
     isPhoneSize(MediaQuery.sizeOf(context));

@@ -1,3 +1,4 @@
+import 'package:tvaap_clean/core/responsive.dart';
 import 'package:tvaap_clean/core/live_clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -293,8 +294,24 @@ void main() {
 
   }
 
+  test('phone is recognised by its screen when toolbars shorten the window', () {
+    const phone = Size(384, 832);
+    // Chrome at 50% zoom with the address bar and the bottom toolbar.
+    expect(isPhoneShaped(const Size(768, 1263), phone, mobileOs: true), isTrue);
+    expect(isPhoneShaped(const Size(1589, 768), const Size(832, 384), mobileOs: true), isTrue);
+    // "Desktop site" hides the mobile OS.
+    expect(isPhoneShaped(const Size(980, 1612), phone, mobileOs: false), isTrue);
+    // Tablets, monitors (also upright or ultrawide) and unfolded foldables.
+    expect(isPhoneShaped(const Size(800, 1130), const Size(800, 1280), mobileOs: true), isFalse);
+    expect(isPhoneShaped(const Size(1000, 1300), const Size(1920, 1080), mobileOs: false), isFalse);
+    expect(isPhoneShaped(const Size(1080, 1780), const Size(1080, 1920), mobileOs: false), isFalse);
+    expect(isPhoneShaped(const Size(900, 1300), const Size(3440, 1440), mobileOs: false), isFalse);
+    expect(isPhoneShaped(const Size(884, 1000), const Size(400, 960), mobileOs: true), isFalse);
+  });
+
   // 980x1820: telefonda Chrome'un "masaüstü sitesi" görünümü.
-  for (final size in [const Size(400, 760), const Size(980, 1820), const Size(800, 1280)]) {
+  // 412x677: üst ve alt araç çubuğu açık Chrome (S26 Ultra).
+  for (final size in [const Size(400, 760), const Size(412, 677), const Size(980, 1820), const Size(800, 1280)]) {
     testWidgets('portrait home leads with the countdown and opens location options at $size',
         (tester) async {
       resize(tester, size);
@@ -307,8 +324,9 @@ void main() {
       final menu = tester.getRect(find.byKey(const ValueKey('home-menu-button')));
       // Telefonda sayaç başlığın altında, tablette yanında; ikisinde de
       // slayttan önce gelir ve düzen ekrana sığar.
-      if (size.height / size.width >= 1.75) {
+      if (size.width < 600 || size.height / size.width >= 1.75) {
         expect(countdown.top, greaterThanOrEqualTo(header.bottom));
+        expect(countdown.height, greaterThanOrEqualTo(165));
       } else {
         expect(countdown.left, greaterThanOrEqualTo(header.right));
       }

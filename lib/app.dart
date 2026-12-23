@@ -138,10 +138,10 @@ const Map<ShortcutActivator, Intent> _tvShortcuts = {
 /// Web on a phone: mobile browsers in "desktop site" mode, page zoom or some
 /// installed-PWA setups report a far larger viewport than the phone really
 /// is, so every page, sheet and dialog looks tiny. On a phone (Android/iOS,
-/// phone-shaped: long/short side >= 1.75, unlike tablets) whose short side
-/// is larger than a real phone's, lay the whole app out with a phone-sized
-/// short side ([_phoneSide]) and scale it up to fill the screen, in portrait
-/// and landscape alike, so it looks exactly like the phone app. Native apps,
+/// see [isPhoneShaped], unlike tablets) whose short side is larger than a
+/// real phone's, lay the whole app out with a phone-sized short side
+/// ([_phoneSide]) and scale it up to fill the screen, in portrait and
+/// landscape alike, so it looks exactly like the phone app. Native apps,
 /// desktops and tablets are untouched.
 class _PhoneWebScale extends StatelessWidget {
   const _PhoneWebScale({required this.child});
@@ -157,8 +157,7 @@ class _PhoneWebScale extends StatelessWidget {
     final mq = MediaQuery.of(context);
     final s = mq.size;
     if (!mobileOs || s.isEmpty) return child;
-    final phoneShaped = s.longestSide / s.shortestSide >= 1.75;
-    if (!phoneShaped || s.shortestSide <= 500) return child;
+    if (s.shortestSide <= 500 || !isPhoneShapedContext(context, s)) return child;
     final k = s.shortestSide / _phoneSide;
     final logical = Size(s.width / k, s.height / k);
     return FittedBox(

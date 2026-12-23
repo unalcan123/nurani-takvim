@@ -63,10 +63,11 @@ class DashboardHomePage extends ConsumerWidget {
         final phoneLandscape = phone && landscape;
         // A phone-shaped portrait window gets the phone stack even when the
         // browser reports a wide viewport (Chrome's "desktop site" mode or
-        // page zoom report ~980px on a phone). Tablets are 1.33-1.6 tall.
+        // page zoom report ~980px on a phone).
         final w = constraints.maxWidth;
         final h = constraints.maxHeight;
-        final narrowPortrait = !landscape && (phone || h / w >= 1.75);
+        final narrowPortrait = !landscape &&
+            (phone || isPhoneShapedContext(context, Size(w, h)));
         // Phone-stack sizes are tuned for ~400px; wider phone-shaped
         // viewports scale them up instead of leaving tiny text.
         final scale = narrowPortrait ? (w / 400).clamp(1.0, 2.6) : 1.0;
@@ -178,11 +179,15 @@ class DashboardHomePage extends ConsumerWidget {
               SizedBox(height: gap),
               SizedBox(height: stripH, child: strip),
               SizedBox(height: gap),
-              // Exactly 5:3 like the slideshow photos, so no side bands.
+              // Exactly 5:3 like the slideshow photos, so no side bands;
+              // a little shorter when browser toolbars leave the countdown
+              // less than 170 (the header and menu take about 130).
               if (compactWeb)
                 Expanded(child: Center(child: AspectRatio(aspectRatio: _slideAspect, child: slide)))
               else
-                SizedBox(height: (w - 2 * gap) / _slideAspect, child: slide),
+                SizedBox(height: math.min((w - 2 * gap) / _slideAspect,
+                    h - 6 * gap - stripH - (130 + 170) * scale),
+                    child: Center(child: AspectRatio(aspectRatio: _slideAspect, child: slide))),
               SizedBox(height: gap),
               menuButton,
             ]),
