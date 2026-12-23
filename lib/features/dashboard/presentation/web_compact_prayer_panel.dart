@@ -5,11 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../theme.dart';
 import '../../settings/data/prefs_repository.dart';
 
-const webCompactPrayerKey = 'web_compact_prayer_v1';
+// v2: the large countdown is the default again; the old v1 key defaulted to compact.
+const webCompactPrayerKey = 'web_compact_prayer_v2';
 
 /// Local preference only, so users can return to the original large countdown.
 final webCompactPrayerProvider = StateProvider<bool>(
-  (ref) => ref.watch(sharedPrefsProvider).getBool(webCompactPrayerKey) ?? true,
+  (ref) => ref.watch(sharedPrefsProvider).getBool(webCompactPrayerKey) ?? false,
 );
 
 class WebCompactPrayerPanel extends StatelessWidget {

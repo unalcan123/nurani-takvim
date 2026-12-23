@@ -1,6 +1,6 @@
 # Nuranî Takvim – Android mini kilit ekranı widget
 
-Android'in kendi PIN/parmak izi kilidini değiştirmeyen yerel AppWidget. 160 × 60 dp hedef boyutuyla şeffaf, gölgeli beyaz iki satır: sıradaki namaz vakti ve kalan süre. Âyet, şehir, önceki vakit ve panel arka planı kullanıcı tercihiyle kaldırıldı; uygulamanın kendi içeriği değişmez.
+Android'ın kendi PIN/parmak izi kilidini değiştirmeyen yerel AppWidget. Ana ekranda varsayılan 4×2: şehir, miladi + hicri tarih, sıradaki vakit ve canlı geri sayım, vakit ilerleme çubuğu ve altı vaktin tamamı (içinde bulunulan vakit altın kapsül, sıradaki hafif vurgulu). 2×1'e ya da kilit ekranına küçültülünce koyu kart üzerinde sıradaki vakit + geri sayım. Dokununca uygulama açılır.
 
 ## Kurulum ve veri
 - Ayarlar > Kilit Ekranı, kurulum yönergesi ve senkronizasyon eylemi.
